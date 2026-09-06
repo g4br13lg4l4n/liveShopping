@@ -1,0 +1,58 @@
+.app-shell {
+  display: flex;
+  min-height: 100dvh;
+  background: #f4f1ea;
+}
+
+.nav {
+  width: 220px;
+  flex-shrink: 0;
+  background: #2b2622;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1rem;
+
+  h1 { font-size: 1.1rem; margin: 0 0 1.5rem; }
+
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1;
+
+    a {
+      color: #e6e0d6;
+      text-decoration: none;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+
+      &.activo, &:hover { background: rgba(255, 255, 255, 0.1); }
+    }
+  }
+
+  .usuario {
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-top: 1rem;
+    font-size: 0.85rem;
+
+    .nombre { margin: 0; font-weight: 600; }
+    .rol { margin: 0 0 0.75rem; opacity: 0.7; text-transform: capitalize; }
+
+    button {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: transparent;
+      color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  }
+}
+
+.contenido {
+  flex: 1;
+  padding: 1.5rem;
+  overflow-y: auto;
+}

@@ -1,0 +1,150 @@
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Producto } from './entities/producto.entity.js';
+import { CreateProductoDto } from './dto/create-producto.dto.js';
+import { UpdateProductoDto } from './dto/update-producto.dto.js';
+import { EstadoProducto } from './enums/estado-producto.enum.js';
+import { calcularPrecioSugerido } from './pricing.util.js';
+
+@Injectable()
+export class ProductosService {
+  constructor(
+    @InjectRepository(Producto)
+    private readonly productosRepo: Repository<Producto>,
+  ) {}
+
+  private calcularSugerido(datos: {
+    costoUnitario: number;
+    empaque: number;
+    envio: number;
+    comisionPct: number;
+    descuentoEsperadoPct: number;
+    mermaPct: number;
+    margenObjetivoPct: number;
+  }): number | null {
+    return calcularPrecioSugerido(datos, datos.margenObjetivoPct);
+  }
+
+  async listar(filtros?: { estado?: EstadoProducto; categoria?: string }) {
+    return this.productosRepo.find({
+      where: {
+        ...(filtros?.estado ? { estado: filtros.estado } : {}),
+        ...(filtros?.categoria ? { categoria: filtros.categoria } : {}),
+      },
+      order: { creadoEn: 'DESC' },
+    });
+  }
+
+  async obtenerPorId(id: string): Promise<Producto> {
+    const producto = await this.productosRepo.findOne({ where: { id } });
+    if (!producto) throw new NotFoundException('Producto no encontrado');
+    return producto;
+  }
+
+  async obtenerPorSku(sku: string): Promise<Producto | null> {
+    return this.productosRepo.findOne({ where: { sku } });
+  }
+
+  async crear(dto: CreateProductoDto): Promise<Producto> {
+    const existente = await this.obtenerPorSku(dto.sku);
+    if (existente) {
+      throw new ConflictException(`Ya existe un producto con el SKU ${dto.sku}`);
+    }
+
+    const empaque = dto.empaque ?? 0;
+    const envio = dto.envio ?? 0;
+    const comisionPct = dto.comisionPct ?? 0;
+    const descuentoEsperadoPct = dto.descuentoEsperadoPct ?? 0;
+    const mermaPct = dto.mermaPct ?? 0;
+    const margenObjetivoPct = dto.margenObjetivoPct ?? 0.5;
+
+    const precioSugerido = this.calcularSugerido({
+      costoUnitario: dto.costoUnitario,
+      empaque,
+      envio,
+      comisionPct,
+      descuentoEsperadoPct,
+      mermaPct,
+      margenObjetivoPct,
+    });
+
+    const producto = this.productosRepo.create({
+      ...dto,
+      empaque: String(empaque),
+      envio: String(envio),
+      comisionPct: String(comisionPct),
+      descuentoEsperadoPct: String(descuentoEsperadoPct),
+      mermaPct: String(mermaPct),
+      margenObjetivoPct: String(margenObjetivoPct),
+      costoUnitario: String(dto.costoUnitario),
+      precioSugerido: precioSugerido !== null ? String(precioSugerido) : null,
+      estado: dto.estado ?? EstadoProducto.PRUEBA,
+    });
+
+    return this.productosRepo.save(producto);
+  }
+
+  async actualizar(id: string, dto: UpdateProductoDto): Promise<Producto> {
+    const producto = await this.obtenerPorId(id);
+
+    if (dto.sku && dto.sku !== producto.sku) {
+      const existente = await this.obtenerPorSku(dto.sku);
+      if (existente) {
+        throw new ConflictException(`Ya existe un producto con el SKU ${dto.sku}`);
+      }
+    }
+
+    const costoUnitario = dto.costoUnitario ?? Number(producto.costoUnitario);
+    const empaque = dto.empaque ?? Number(producto.empaque);
+    const envio = dto.envio ?? Number(producto.envio);
+    const comisionPct = dto.comisionPct ?? Number(producto.comisionPct);
+    const descuentoEsperadoPct = dto.descuentoEsperadoPct ?? Number(producto.descuentoEsperadoPct);
+    const mermaPct = dto.mermaPct ?? Number(producto.mermaPct);
+    const margenObjetivoPct = dto.margenObjetivoPct ?? Number(producto.margenObjetivoPct);
+
+    const precioSugerido = this.calcularSugerido({
+      costoUnitario,
+      empaque,
+      envio,
+      comisionPct,
+      descuentoEsperadoPct,
+      mermaPct,
+      margenObjetivoPct,
+    });
+
+    Object.assign(producto, {
+      ...dto,
+      costoUnitario: String(costoUnitario),
+      empaque: String(empaque),
+      envio: String(envio),
+      comisionPct: String(comisionPct),
+      descuentoEsperadoPct: String(descuentoEsperadoPct),
+      mermaPct: String(mermaPct),
+      margenObjetivoPct: String(margenObjetivoPct),
+      precioSugerido: precioSugerido !== null ? String(precioSugerido) : null,
+    });
+
+    return this.productosRepo.save(producto);
+  }
+
+  async eliminar(id: string): Promise<void> {
+    const producto = await this.productosRepo.findOne({
+      where: { id },
+      relations: { items: true },
+    });
+    if (!producto) throw new NotFoundException('Producto no encontrado');
+
+    if (producto.items && producto.items.length > 0) {
+      throw new ConflictException(
+        'Este producto ya tiene pedidos asociados; marcalo como "descartado" en vez de borrarlo, para no perder el historial de ventas.',
+      );
+    }
+
+    await this.productosRepo.remove(producto);
+  }
+}

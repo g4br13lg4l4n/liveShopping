@@ -1,0 +1,32 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: '',
+    loadComponent: () => import('./features/shell/shell').then((m) => m.Shell),
+    canActivate: [authGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'pedidos' },
+      {
+        path: 'pedidos',
+        loadComponent: () =>
+          import('./features/pedidos/pedidos-registro/pedidos-registro').then(
+            (m) => m.PedidosRegistro,
+          ),
+      },
+      {
+        path: 'productos',
+        loadComponent: () =>
+          import('./features/productos/productos-list/productos-list').then(
+            (m) => m.ProductosList,
+          ),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

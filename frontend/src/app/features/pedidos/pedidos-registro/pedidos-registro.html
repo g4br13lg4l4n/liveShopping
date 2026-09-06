@@ -1,0 +1,97 @@
+<h2>Registrar pedido (venta rapida durante el live)</h2>
+
+<div class="tarjeta">
+  <h3>1. Cliente</h3>
+  <div class="cliente-buscador">
+    <label>
+      Nombre
+      <input
+        type="text"
+        [value]="clienteNombre"
+        (input)="onBuscarCliente($any($event.target).value)"
+        placeholder="Escribe para buscar un cliente existente..."
+        autocomplete="off"
+      />
+    </label>
+
+    @if (sugerenciasCliente().length > 0) {
+      <ul class="sugerencias">
+        @for (c of sugerenciasCliente(); track c.id) {
+          <li (click)="seleccionarCliente(c)">
+            {{ c.nombre }} @if (c.telefono) { — {{ c.telefono }} }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <div class="grid">
+    <label>Telefono <input type="text" [(ngModel)]="clienteTelefono" [ngModelOptions]="{standalone: true}" /></label>
+    <label>Zona <input type="text" [(ngModel)]="clienteZona" [ngModelOptions]="{standalone: true}" /></label>
+    <label>Direccion <input type="text" [(ngModel)]="clienteDireccion" [ngModelOptions]="{standalone: true}" /></label>
+  </div>
+  @if (clienteId) {
+    <p class="hint">Cliente existente seleccionado (no se creara uno nuevo).</p>
+  }
+</div>
+
+<div class="tarjeta">
+  <h3>2. Productos</h3>
+  <div class="agregar-item">
+    <label>
+      Producto
+      <select [(ngModel)]="productoSeleccionadoId" [ngModelOptions]="{standalone: true}" (ngModelChange)="onProductoSeleccionado()">
+        <option value="" disabled>Selecciona...</option>
+        @for (p of productos(); track p.id) {
+          <option [value]="p.id">{{ p.nombre }} (stock: {{ p.stockDisponible }})</option>
+        }
+      </select>
+    </label>
+    <label>Cantidad <input type="number" min="1" [(ngModel)]="cantidad" [ngModelOptions]="{standalone: true}" /></label>
+    <label>Precio de venta <input type="number" step="any" min="0" [(ngModel)]="precioUnitario" [ngModelOptions]="{standalone: true}" /></label>
+    <button type="button" (click)="agregarItem()">Agregar</button>
+  </div>
+
+  <table class="tabla-items">
+    <thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th><th></th></tr></thead>
+    <tbody>
+      @for (item of items(); track $index) {
+        <tr>
+          <td>{{ item.nombreProducto }}</td>
+          <td>{{ item.cantidad }}</td>
+          <td>${{ item.precioUnitarioVendido }}</td>
+          <td>${{ item.cantidad * item.precioUnitarioVendido | number: '1.2-2' }}</td>
+          <td><button type="button" class="quitar" (click)="quitarItem($index)">Quitar</button></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5">Aun no agregas productos.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<div class="tarjeta">
+  <h3>3. Canal, descuento y envio</h3>
+  <div class="grid">
+    <label>
+      Canal
+      <select [(ngModel)]="canal" [ngModelOptions]="{standalone: true}">
+        <option value="live_tiktok">Live TikTok</option>
+        <option value="facebook">Facebook</option>
+        <option value="instagram">Instagram</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="otro">Otro</option>
+      </select>
+    </label>
+    <label>Descuento <input type="number" step="any" min="0" [(ngModel)]="descuento" [ngModelOptions]="{standalone: true}" /></label>
+    <label>Costo de envio <input type="number" step="any" min="0" [(ngModel)]="costoEnvio" [ngModelOptions]="{standalone: true}" /></label>
+  </div>
+  <p class="total">Total del pedido: <strong>${{ totalCarrito() | number: '1.2-2' }}</strong></p>
+</div>
+
+@if (error()) { <p class="error">{{ error() }}</p> }
+@if (mensaje()) { <p class="ok">{{ mensaje() }}</p> }
+
+<button type="button" class="registrar" [disabled]="enviando()" (click)="registrarPedido()">
+  {{ enviando() ? 'Registrando...' : 'Registrar pedido' }}
+</button>

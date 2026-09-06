@@ -1,0 +1,73 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { APP_GUARD, APP_FILTER } from '@nestjs/core';
+
+import configuration from './config/configuration.js';
+import { validationSchema } from './config/validation.schema.js';
+
+import { Usuario } from './usuarios/entities/usuario.entity.js';
+import { Producto } from './productos/entities/producto.entity.js';
+import { Cliente } from './clientes/entities/cliente.entity.js';
+import { Pedido } from './pedidos/entities/pedido.entity.js';
+import { PedidoItem } from './pedidos/entities/pedido-item.entity.js';
+import { Pago } from './pagos/entities/pago.entity.js';
+import { Live } from './lives/entities/live.entity.js';
+
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
+import { RolesGuard } from './common/guards/roles.guard.js';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { HealthController } from './common/health.controller.js';
+
+import { UsuariosModule } from './usuarios/usuarios.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { ProductosModule } from './productos/productos.module.js';
+import { ClientesModule } from './clientes/clientes.module.js';
+import { PedidosModule } from './pedidos/pedidos.module.js';
+import { PagosModule } from './pagos/pagos.module.js';
+import { LivesModule } from './lives/lives.module.js';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [configuration],
+      validationSchema,
+      validationOptions: { abortEarly: false, allowUnknown: true },
+    }),
+
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres' as const,
+        host: config.getOrThrow('database.host'),
+        port: config.getOrThrow('database.port'),
+        username: config.getOrThrow('database.user'),
+        password: config.getOrThrow('database.password'),
+        database: config.getOrThrow('database.name'),
+        entities: [Usuario, Producto, Cliente, Pedido, PedidoItem, Pago, Live],
+        // NUNCA true: el esquema solo cambia mediante migraciones versionadas.
+        synchronize: false,
+        migrationsRun: false,
+        logging: config.get('nodeEnv') === 'development',
+      }),
+    }),
+
+    UsuariosModule,
+    AuthModule,
+    ProductosModule,
+    ClientesModule,
+    PedidosModule,
+    PagosModule,
+    LivesModule,
+  ],
+  controllers: [HealthController],
+  providers: [
+    // Orden: primero autentica (JWT), luego autoriza (roles). Protege
+    // TODA la API por defecto; un endpoint se abre solo con @Public().
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+  ],
+})
+export class AppModule {}

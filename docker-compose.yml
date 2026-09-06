@@ -1,0 +1,82 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-bazar_en_vivo}
+      POSTGRES_USER: ${DB_USER:-bazar_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Debes definir DB_PASSWORD en tu .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - bazar-internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-bazar_app} -d ${DB_NAME:-bazar_en_vivo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Sin "ports:" hacia el host: Postgres solo es alcanzable dentro de la red
+    # interna de Docker (por el backend). Descomenta solo para depurar local:
+    # ports:
+    #   - "5432:5432"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 3000
+      API_GLOBAL_PREFIX: ${API_GLOBAL_PREFIX:-api}
+      ENABLE_SWAGGER: ${ENABLE_SWAGGER:-true}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-bazar_en_vivo}
+      DB_USER: ${DB_USER:-bazar_app}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Debes definir JWT_ACCESS_SECRET en tu .env}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Debes definir JWT_REFRESH_SECRET en tu .env}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      COOKIE_SECRET: ${COOKIE_SECRET:?Debes definir COOKIE_SECRET en tu .env}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4200}
+      AUTH_RATE_LIMIT_WINDOW_MS: ${AUTH_RATE_LIMIT_WINDOW_MS:-900000}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
+    networks:
+      - bazar-internal
+    ports:
+      # Expuesto para acceder a Swagger (/api/docs) y depuracion directa en desarrollo.
+      # En un despliegue real, quita este mapeo y deja que solo el frontend/nginx
+      # (o un reverse proxy con TLS) hable con el backend.
+      - "${BACKEND_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        API_URL: ${API_URL:-http://localhost:3000/api}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - bazar-internal
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+
+networks:
+  bazar-internal:
+    driver: bridge
+
+volumes:
+  pgdata:

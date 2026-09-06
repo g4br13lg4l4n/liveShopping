@@ -1,0 +1,21 @@
+<div class="app-shell">
+  <aside class="nav">
+    <h1>Bazar en Vivo</h1>
+    <nav>
+      <a routerLink="/pedidos" routerLinkActive="activo">Pedidos</a>
+      <a routerLink="/productos" routerLinkActive="activo">Productos</a>
+    </nav>
+
+    <div class="usuario">
+      @if (usuario(); as u) {
+        <p class="nombre">{{ u.nombre }}</p>
+        <p class="rol">{{ u.rol }}</p>
+      }
+      <button type="button" (click)="salir()">Cerrar sesion</button>
+    </div>
+  </aside>
+
+  <main class="contenido">
+    <router-outlet />
+  </main>
+</div>
