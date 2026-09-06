@@ -1,29 +1,32 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { App } from 'supertest/types';
-import { AppModule } from './../src/app.module.js';
+import type { App } from 'supertest/types';
+import { AppModule } from '../src/app.module.js';
 
-describe('AppController (e2e)', () => {
+/**
+ * Prueba e2e minima de salud. Requiere una base de datos Postgres
+ * alcanzable con las variables de entorno definidas (ver .env.example);
+ * por eso no corre en un pipeline sin base de datos disponible.
+ */
+describe('Health (e2e)', () => {
   let app: INestApplication<App>;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api');
     await app.init();
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
+  it('/api/health (GET)', () => {
+    return request(app.getHttpServer()).get('/api/health').expect(200);
   });
 
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
   });
 });
