@@ -113,12 +113,14 @@ contenedor de Postgres se alcanza en `localhost`, no en `postgres`.
 
 Estan implementadas las pantallas de **login**, **registrar pedido** (el
 flujo principal durante un live: buscar/crear cliente, agregar productos
-con precio sugerido, ver total) y **productos** (listado + alta con
-calculadora de margen en vivo). El backend expone TODA la funcionalidad de
-clientes, pagos y lives via API (documentada en Swagger); las pantallas
-correspondientes en Angular son el siguiente paso natural a construir
-sobre esta base (los servicios Angular ya estan listos en
-`frontend/src/app/core/services/`).
+con precio sugerido, ver total), **productos** (listado + alta con
+calculadora de margen en vivo), **clientes** (lista + historial con KPIs:
+total gastado, ticket promedio, producto favorito, cliente frecuente) y
+**reportes** (productos ganadores, reposicion sugerida, desempeno por
+plataforma). El backend expone TODA la funcionalidad de pagos y lives via
+API (documentada en Swagger); las pantallas correspondientes en Angular
+son el siguiente paso natural a construir sobre esta base (los servicios
+Angular ya estan listos en `frontend/src/app/core/services/`).
 
 ## Seguridad (resumen, ver [`SECURITY.md`](SECURITY.md))
 
@@ -127,6 +129,45 @@ RBAC por rol, rate limiting en login/refresh, cabeceras Helmet, CORS
 restringido, validacion estricta de entrada, consultas parametrizadas
 (TypeORM), y la operacion de venta protegida con transacciones y bloqueo
 de fila para evitar sobreventa.
+
+## Antes de construir con Docker (evitar builds rotos)
+
+`docker compose up --build` compila el codigo dentro del contenedor, en
+un entorno limpio sin cache de tu editor — es el peor lugar para
+descubrir un error de tipos o una plantilla rota, porque el feedback
+tarda minutos y el log es largo. Antes de reconstruir, corre localmente
+en cada carpeta (necesita `npm install` una vez):
+
+```bash
+cd backend && npm run verify
+```
+
+```bash
+cd frontend && npm run verify
+```
+
+Cada `verify` encadena, en este orden, exactamente lo que Docker haria
+fallar mas tarde pero en segundos y con el error localizado:
+
+1. `typecheck` — `tsc --noEmit`, sin emitir nada. Atrapa errores de tipos
+   (como el de `ConfigService.getOrThrow` o el de `pagos.service.ts` que
+   rompieron el build) sin esperar a una compilacion completa.
+2. `test` — la suite de Vitest (`*.spec.ts`, junto a cada archivo que
+   prueban). **Vitest no chequea tipos** (transpila con esbuild), por eso
+   `typecheck` va primero y por separado.
+3. `build` — la compilacion real (`nest build` / `ng build`), que en el
+   frontend ademas valida las plantillas (pipes, bindings) via el
+   compilador de Angular, algo que `tsc` por si solo no hace.
+
+Regla practica al agregar codigo nuevo: si tocas un servicio o utilidad
+con logica (calculos, formularios, mapeos de datos), agrega o actualiza
+su `*.spec.ts` junto a el seria en el mismo commit, siguiendo los
+ejemplos ya existentes en `backend/src/*/*.spec.ts` (mockean sus
+repositorios/DataSource a mano, sin `@nestjs/testing`, para que sean
+rapidos). Un pipe nuevo en un componente standalone de Angular
+(`| number`, `| date`, etc.) necesita importar el pipe correspondiente de
+`@angular/common` en el arreglo `imports` del componente — `ng build`
+lo detecta si falta, `tsc` solo no.
 
 ## Investigacion de negocio (Tasks 1 y 2)
 
