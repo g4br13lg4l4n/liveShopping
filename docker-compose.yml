@@ -6,8 +6,13 @@ services:
       POSTGRES_DB: ${DB_NAME:-bazar_en_vivo}
       POSTGRES_USER: ${DB_USER:-bazar_app}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Debes definir DB_PASSWORD en tu .env}
+    # Desde Postgres 18, la imagen oficial espera el volumen en
+    # /var/lib/postgresql (no en .../data como en versiones anteriores) y
+    # ella misma crea la subcarpeta con el nombre de la version mayor
+    # adentro (estilo pg_ctlcluster). Montar en .../data hace que la
+    # imagen 18+ se niegue a arrancar.
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     networks:
       - bazar-internal
     healthcheck:
