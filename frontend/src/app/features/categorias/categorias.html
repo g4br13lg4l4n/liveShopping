@@ -1,0 +1,75 @@
+<div class="topbar">
+  <div>
+    <h1>Categorías</h1>
+    <div class="sub">Catálogo de categorías y subcategorías de producto</div>
+  </div>
+  <button mat-flat-button color="primary" type="button" (click)="crearRaiz()">
+    <svg lucideCirclePlus [size]="16"></svg>
+    Nueva categoría
+  </button>
+</div>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (cargando()) {
+  <p class="empty">Cargando categorías...</p>
+} @else if (categorias().length === 0) {
+  <mat-card class="empty-card" appearance="outlined">
+    <mat-card-content class="empty">
+      <svg lucideTags [size]="16"></svg> Aún no hay categorías registradas.
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="lista-categorias">
+    @for (c of categorias(); track c.id) {
+      <mat-card class="categoria-card" appearance="outlined">
+        <mat-card-content>
+          <div class="fila-categoria">
+            <div class="nombre">
+              {{ c.nombre }}
+              @if (!c.activa) {
+                <mat-chip class="badge-chip muted" disableRipple>inactiva</mat-chip>
+              }
+            </div>
+            <div class="acciones">
+              <button mat-icon-button type="button" (click)="crearSub(c)" matTooltip="Agregar subcategoría">
+                <svg lucideCirclePlus [size]="17"></svg>
+              </button>
+              <button mat-icon-button type="button" (click)="editar(c)" matTooltip="Editar">
+                <svg lucidePencil [size]="16"></svg>
+              </button>
+              <button mat-icon-button type="button" (click)="eliminar(c)" matTooltip="Eliminar">
+                <svg lucideTrash2 [size]="16"></svg>
+              </button>
+            </div>
+          </div>
+
+          @if (c.subcategorias?.length) {
+            <div class="subcategorias">
+              @for (s of c.subcategorias!; track s.id) {
+                <div class="fila-subcategoria">
+                  <span class="nombre">
+                    {{ s.nombre }}
+                    @if (!s.activa) {
+                      <mat-chip class="badge-chip muted" disableRipple>inactiva</mat-chip>
+                    }
+                  </span>
+                  <div class="acciones">
+                    <button mat-icon-button type="button" (click)="editar(s)" matTooltip="Editar">
+                      <svg lucidePencil [size]="15"></svg>
+                    </button>
+                    <button mat-icon-button type="button" (click)="eliminar(s)" matTooltip="Eliminar">
+                      <svg lucideTrash2 [size]="15"></svg>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+}

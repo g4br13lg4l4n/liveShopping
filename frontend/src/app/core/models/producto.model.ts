@@ -1,10 +1,13 @@
+import type { Categoria } from './categoria.model';
+
 export type EstadoProducto = 'prueba' | 'activo' | 'agotado' | 'descartado';
 
 export interface Producto {
   id: string;
   sku: string;
   nombre: string;
-  categoria: string | null;
+  categoriaId: string | null;
+  categoria: Categoria | null;
   temporada: string | null;
   costoUnitario: string;
   empaque: string;
@@ -23,5 +26,5 @@ export interface Producto {
 
 export type CreateProductoPayload = Omit<
   Producto,
-  'id' | 'precioSugerido' | 'creadoEn'
+  'id' | 'categoria' | 'precioSugerido' | 'creadoEn'
 >;

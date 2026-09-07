@@ -5,12 +5,34 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
 import { ProductosService } from '../../../core/services/productos.service';
+import { CategoriasService } from '../../../core/services/categorias.service';
 import type { Producto } from '../../../core/models/producto.model';
+import type { Categoria } from '../../../core/models/categoria.model';
 import { calcularPrecioSugerido, calcularMargen, clasificarMargen, ETIQUETAS_MARGEN } from '../../../shared/pricing.util';
+
+/** Categoria u subcategoria "aplanada" para pintar un solo <mat-select>, con
+ * la sangria/etiqueta que indica si es raiz o subcategoria. */
+interface CategoriaOpcion {
+  id: string;
+  etiqueta: string;
+  esSubcategoria: boolean;
+}
+
+function aplanarCategorias(categorias: Categoria[]): CategoriaOpcion[] {
+  const opciones: CategoriaOpcion[] = [];
+  for (const c of categorias) {
+    opciones.push({ id: c.id, etiqueta: c.nombre, esSubcategoria: false });
+    for (const s of c.subcategorias ?? []) {
+      opciones.push({ id: s.id, etiqueta: s.nombre, esSubcategoria: true });
+    }
+  }
+  return opciones;
+}
 
 @Component({
   selector: 'app-productos-list',
@@ -23,6 +45,7 @@ import { calcularPrecioSugerido, calcularMargen, clasificarMargen, ETIQUETAS_MAR
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     MatButtonModule,
     MatTableModule,
     MatChipsModule,
@@ -32,19 +55,26 @@ import { calcularPrecioSugerido, calcularMargen, clasificarMargen, ETIQUETAS_MAR
 })
 export class ProductosList {
   private readonly productosService = inject(ProductosService);
+  private readonly categoriasService = inject(CategoriasService);
   private readonly fb = inject(FormBuilder);
 
   readonly productos = signal<Producto[]>([]);
+  readonly categorias = signal<Categoria[]>([]);
+  readonly categoriaOpciones = computed(() => aplanarCategorias(this.categorias()));
   readonly mostrarForm = signal(false);
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
+
+  // Filtro de la tabla por categoria/subcategoria: filtrar por una categoria
+  // raiz tambien incluye sus subcategorias (lo resuelve el backend).
+  readonly filtroCategoriaId = signal<string | null>(null);
 
   readonly displayedColumns = ['sku', 'nombre', 'categoria', 'precio', 'stock', 'estado'];
 
   readonly form = this.fb.nonNullable.group({
     sku: ['', Validators.required],
     nombre: ['', Validators.required],
-    categoria: [''],
+    categoriaId: [''],
     temporada: [''],
     costoUnitario: [0, [Validators.required, Validators.min(0)]],
     empaque: [0, Validators.min(0)],
@@ -86,10 +116,23 @@ export class ProductosList {
 
   constructor() {
     this.cargar();
+    this.cargarCategorias();
   }
 
   cargar() {
-    this.productosService.listar().subscribe((productos) => this.productos.set(productos));
+    const categoriaId = this.filtroCategoriaId();
+    this.productosService
+      .listar(categoriaId ? { categoriaId } : undefined)
+      .subscribe((productos) => this.productos.set(productos));
+  }
+
+  cargarCategorias() {
+    this.categoriasService.listarArbol().subscribe((categorias) => this.categorias.set(categorias));
+  }
+
+  filtrarPorCategoria(categoriaId: string | null) {
+    this.filtroCategoriaId.set(categoriaId);
+    this.cargar();
   }
 
   toggleForm() {
@@ -114,6 +157,7 @@ export class ProductosList {
     const v = this.form.getRawValue();
     const payload = {
       ...v,
+      categoriaId: v.categoriaId || undefined,
       // El backend guarda estos campos como numeric (llegan/salen como string).
       costoUnitario: String(v.costoUnitario),
       empaque: String(v.empaque),
@@ -128,7 +172,7 @@ export class ProductosList {
       next: () => {
         this.guardando.set(false);
         this.mostrarForm.set(false);
-        this.form.reset({ costoUnitario: 0, empaque: 0, envio: 0, comisionPct: 0, descuentoEsperadoPct: 0, mermaPct: 0, margenObjetivoPct: 0.5, stockDisponible: 0 });
+        this.form.reset({ categoriaId: '', costoUnitario: 0, empaque: 0, envio: 0, comisionPct: 0, descuentoEsperadoPct: 0, mermaPct: 0, margenObjetivoPct: 0.5, stockDisponible: 0 });
         this.cargar();
       },
       error: (err) => {

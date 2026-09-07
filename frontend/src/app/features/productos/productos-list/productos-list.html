@@ -17,7 +17,15 @@
         <div class="grid">
           <mat-form-field appearance="outline"><mat-label>SKU</mat-label><input matInput formControlName="sku" /></mat-form-field>
           <mat-form-field appearance="outline"><mat-label>Nombre</mat-label><input matInput formControlName="nombre" /></mat-form-field>
-          <mat-form-field appearance="outline"><mat-label>Categoría</mat-label><input matInput formControlName="categoria" /></mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Categoría</mat-label>
+            <mat-select formControlName="categoriaId">
+              <mat-option value="">Sin categoría</mat-option>
+              @for (c of categoriaOpciones(); track c.id) {
+                <mat-option [value]="c.id">{{ c.esSubcategoria ? '— ' + c.etiqueta : c.etiqueta }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
           <mat-form-field appearance="outline"><mat-label>Temporada</mat-label><input matInput formControlName="temporada" /></mat-form-field>
           <mat-form-field appearance="outline"><mat-label>Costo unitario</mat-label><input matInput type="number" step="any" formControlName="costoUnitario" /></mat-form-field>
           <mat-form-field appearance="outline"><mat-label>Empaque</mat-label><input matInput type="number" step="any" formControlName="empaque" /></mat-form-field>
@@ -53,6 +61,19 @@
   </mat-card>
 }
 
+<mat-form-field appearance="outline" class="filtro-categoria">
+  <mat-label>Filtrar por categoría</mat-label>
+  <mat-select
+    [value]="filtroCategoriaId()"
+    (selectionChange)="filtrarPorCategoria($event.value)"
+  >
+    <mat-option [value]="null">Todas las categorías</mat-option>
+    @for (c of categoriaOpciones(); track c.id) {
+      <mat-option [value]="c.id">{{ c.esSubcategoria ? '— ' + c.etiqueta : c.etiqueta }}</mat-option>
+    }
+  </mat-select>
+</mat-form-field>
+
 <div class="table-scroll">
   <table mat-table [dataSource]="productos()" class="tabla-mat">
     <ng-container matColumnDef="sku">
@@ -65,7 +86,7 @@
     </ng-container>
     <ng-container matColumnDef="categoria">
       <th mat-header-cell *matHeaderCellDef>Categoría</th>
-      <td mat-cell *matCellDef="let p">{{ p.categoria || '-' }}</td>
+      <td mat-cell *matCellDef="let p">{{ p.categoria?.nombre || '-' }}</td>
     </ng-container>
     <ng-container matColumnDef="precio">
       <th mat-header-cell *matHeaderCellDef>Precio sugerido</th>

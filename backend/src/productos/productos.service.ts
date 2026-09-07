@@ -4,18 +4,20 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Producto } from './entities/producto.entity.js';
 import { CreateProductoDto } from './dto/create-producto.dto.js';
 import { UpdateProductoDto } from './dto/update-producto.dto.js';
 import { EstadoProducto } from './enums/estado-producto.enum.js';
 import { calcularPrecioSugerido } from './pricing.util.js';
+import { CategoriasService } from '../categorias/categorias.service.js';
 
 @Injectable()
 export class ProductosService {
   constructor(
     @InjectRepository(Producto)
     private readonly productosRepo: Repository<Producto>,
+    private readonly categoriasService: CategoriasService,
   ) {}
 
   private calcularSugerido(datos: {
@@ -30,18 +32,28 @@ export class ProductosService {
     return calcularPrecioSugerido(datos, datos.margenObjetivoPct);
   }
 
-  async listar(filtros?: { estado?: EstadoProducto; categoria?: string }) {
+  async listar(filtros?: { estado?: EstadoProducto; categoriaId?: string }) {
+    // Filtrar por una categoria raiz tambien incluye sus subcategorias, para
+    // que el filtro sea util de verdad (ver CategoriasService.idsParaFiltro).
+    const categoriaIds = filtros?.categoriaId
+      ? await this.categoriasService.idsParaFiltro(filtros.categoriaId)
+      : null;
+
     return this.productosRepo.find({
       where: {
         ...(filtros?.estado ? { estado: filtros.estado } : {}),
-        ...(filtros?.categoria ? { categoria: filtros.categoria } : {}),
+        ...(categoriaIds ? { categoriaId: In(categoriaIds) } : {}),
       },
+      relations: { categoria: true },
       order: { creadoEn: 'DESC' },
     });
   }
 
   async obtenerPorId(id: string): Promise<Producto> {
-    const producto = await this.productosRepo.findOne({ where: { id } });
+    const producto = await this.productosRepo.findOne({
+      where: { id },
+      relations: { categoria: true },
+    });
     if (!producto) throw new NotFoundException('Producto no encontrado');
     return producto;
   }
@@ -54,6 +66,12 @@ export class ProductosService {
     const existente = await this.obtenerPorSku(dto.sku);
     if (existente) {
       throw new ConflictException(`Ya existe un producto con el SKU ${dto.sku}`);
+    }
+
+    if (dto.categoriaId) {
+      // Lanza NotFoundException si no existe: evita guardar un producto
+      // apuntando a una categoria inexistente.
+      await this.categoriasService.obtenerPorId(dto.categoriaId);
     }
 
     const empaque = dto.empaque ?? 0;
@@ -97,6 +115,10 @@ export class ProductosService {
       if (existente) {
         throw new ConflictException(`Ya existe un producto con el SKU ${dto.sku}`);
       }
+    }
+
+    if (dto.categoriaId && dto.categoriaId !== producto.categoriaId) {
+      await this.categoriasService.obtenerPorId(dto.categoriaId);
     }
 
     const costoUnitario = dto.costoUnitario ?? Number(producto.costoUnitario);

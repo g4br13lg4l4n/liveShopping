@@ -51,6 +51,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'categorias',
+        loadComponent: () =>
+          import('./features/categorias/categorias').then((m) => m.Categorias),
+      },
+      {
         path: 'lives',
         loadComponent: () => import('./features/lives/lives').then((m) => m.Lives),
       },

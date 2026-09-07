@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsInt,
   IsEnum,
+  IsUUID,
   Min,
   Max,
   MaxLength,
@@ -20,10 +21,11 @@ export class CreateProductoDto {
   @MaxLength(150)
   nombre!: string;
 
+  // Referencia al catalogo de categorias (modulo `categorias`); puede ser
+  // una categoria raiz o una subcategoria.
   @IsOptional()
-  @IsString()
-  @MaxLength(80)
-  categoria?: string;
+  @IsUUID()
+  categoriaId?: string;
 
   @IsOptional()
   @IsString()

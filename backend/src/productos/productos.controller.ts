@@ -23,9 +23,9 @@ export class ProductosController {
   @Get()
   listar(
     @Query('estado') estado?: EstadoProducto,
-    @Query('categoria') categoria?: string,
+    @Query('categoriaId') categoriaId?: string,
   ) {
-    return this.productosService.listar({ estado, categoria });
+    return this.productosService.listar({ estado, categoriaId });
   }
 
   @Get(':id')

@@ -1,0 +1,73 @@
+:host {
+  display: block;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+}
+
+.error {
+  color: var(--bad);
+  margin: 0 0 12px;
+}
+
+.empty {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lista-categorias {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fila-categoria,
+.fila-subcategoria {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fila-categoria .nombre {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fila-subcategoria .nombre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subcategorias {
+  margin: 10px 0 0 20px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.acciones {
+  display: flex;
+  gap: 2px;
+}

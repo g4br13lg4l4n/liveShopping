@@ -1,7 +1,8 @@
-import { Entity, Column, Index, OneToMany } from 'typeorm';
+import { Entity, Column, Index, OneToMany, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../common/entities/base.entity.js';
 import { EstadoProducto } from '../enums/estado-producto.enum.js';
 import type { PedidoItem } from '../../pedidos/entities/pedido-item.entity.js';
+import type { Categoria } from '../../categorias/entities/categoria.entity.js';
 
 @Entity('productos')
 export class Producto extends BaseEntity {
@@ -12,8 +13,18 @@ export class Producto extends BaseEntity {
   @Column({ type: 'varchar', length: 150 })
   nombre!: string;
 
-  @Column({ type: 'varchar', length: 80, nullable: true })
-  categoria!: string | null;
+  // Catalogo de categorias/subcategorias (modulo `categorias`), en vez de
+  // texto libre: evita categorias duplicadas y permite filtrar el catalogo
+  // de forma confiable. Ver CategoriasService.
+  @ManyToOne('Categoria', (categoria: Categoria) => categoria.productos, {
+    onDelete: 'RESTRICT',
+    nullable: true,
+  })
+  @JoinColumn({ name: 'categoria_id' })
+  categoria!: Categoria | null;
+
+  @Column({ name: 'categoria_id', type: 'uuid', nullable: true })
+  categoriaId!: string | null;
 
   @Column({ type: 'varchar', length: 80, nullable: true })
   temporada!: string | null;
