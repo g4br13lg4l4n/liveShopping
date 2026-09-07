@@ -5,7 +5,12 @@ FROM node:22-alpine AS build
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install --no-audit --no-fund
+# --legacy-peer-deps: evita un bug conocido de npm (arborist "Cannot read
+# properties of null (reading 'edgesOut')") al resolver el arbol de peer
+# dependencies de vitest (usado por el nuevo test runner de Angular 22) sin
+# un package-lock.json presente. No aplica al backend, cuyo arbol de
+# dependencias no dispara ese caso.
+RUN npm install --no-audit --no-fund --legacy-peer-deps
 
 COPY . .
 
