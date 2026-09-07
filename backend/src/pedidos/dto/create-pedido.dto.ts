@@ -52,6 +52,13 @@ export class CreatePedidoDto {
   @IsEnum(TipoEntrega)
   tipoEntrega?: TipoEntrega;
 
+  // Direccion guardada en el historial del cliente a la que se entrega
+  // este pedido. Si se indica, su texto/lat/lng se usan como snapshot
+  // salvo que direccionEntrega/zonaEntrega vengan escritos a mano abajo.
+  @IsOptional()
+  @IsUUID()
+  direccionId?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(255)

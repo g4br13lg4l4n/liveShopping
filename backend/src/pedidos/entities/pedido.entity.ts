@@ -7,6 +7,7 @@ import type { Cliente } from '../../clientes/entities/cliente.entity.js';
 import type { Live } from '../../lives/entities/live.entity.js';
 import type { PedidoItem } from './pedido-item.entity.js';
 import type { Pago } from '../../pagos/entities/pago.entity.js';
+import type { Direccion } from '../../direcciones/entities/direccion.entity.js';
 
 @Entity('pedidos')
 export class Pedido extends BaseEntity {
@@ -56,11 +57,34 @@ export class Pedido extends BaseEntity {
   @Column({ name: 'tipo_entrega', type: 'enum', enum: TipoEntrega, nullable: true })
   tipoEntrega!: TipoEntrega | null;
 
+  // Direccion del historial elegida para este pedido (opcional: puede
+  // venir solo de texto, sin ligar a una fila del historial). ON DELETE
+  // SET NULL: si se borra esa direccion despues, el pedido conserva su
+  // propio snapshot (direccionEntrega/zonaEntrega/lat/lngEntrega) intacto.
+  @ManyToOne('Direccion', (direccion: Direccion) => direccion.pedidos, {
+    onDelete: 'SET NULL',
+    nullable: true,
+  })
+  @JoinColumn({ name: 'direccion_id' })
+  direccion!: Direccion | null;
+
+  @Column({ name: 'direccion_id', type: 'uuid', nullable: true })
+  direccionId!: string | null;
+
+  /** Snapshot de texto/coordenadas al momento del pedido (independiente
+   * de la Direccion original: sigue siendo correcto aunque esta se edite
+   * o se borre despues). */
   @Column({ name: 'direccion_entrega', type: 'varchar', length: 255, nullable: true })
   direccionEntrega!: string | null;
 
   @Column({ name: 'zona_entrega', type: 'varchar', length: 100, nullable: true })
   zonaEntrega!: string | null;
+
+  @Column({ name: 'lat_entrega', type: 'numeric', precision: 10, scale: 7, nullable: true })
+  latEntrega!: string | null;
+
+  @Column({ name: 'lng_entrega', type: 'numeric', precision: 10, scale: 7, nullable: true })
+  lngEntrega!: string | null;
 
   @Column({ name: 'costo_envio', type: 'numeric', precision: 12, scale: 2, default: 0 })
   costoEnvio!: string;

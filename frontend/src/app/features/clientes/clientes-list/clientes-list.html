@@ -24,9 +24,11 @@
         <th mat-header-cell *matHeaderCellDef>Teléfono</th>
         <td mat-cell *matCellDef="let c">{{ c.telefono || '-' }}</td>
       </ng-container>
-      <ng-container matColumnDef="zona">
-        <th mat-header-cell *matHeaderCellDef>Zona</th>
-        <td mat-cell *matCellDef="let c">{{ c.zona || '-' }}</td>
+      <ng-container matColumnDef="direccion">
+        <th mat-header-cell *matHeaderCellDef>Dirección</th>
+        <td mat-cell *matCellDef="let c">
+          {{ direccionPrincipal(c)?.direccion || '-' }}
+        </td>
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
@@ -53,13 +55,7 @@
             <h3>{{ h.cliente.nombre }}</h3>
             <button mat-button class="small" (click)="cerrarDetalle()"><svg lucideX [size]="13"></svg> Cerrar</button>
           </div>
-          <p class="datos">
-            {{ h.cliente.telefono || 'Sin telefono' }}
-            @if (h.cliente.zona) { · {{ h.cliente.zona }} }
-          </p>
-          @if (h.cliente.direccion) {
-            <p class="datos">{{ h.cliente.direccion }}</p>
-          }
+          <p class="datos">{{ h.cliente.telefono || 'Sin telefono' }}</p>
 
           <div class="kpis">
             <div class="kpi">
@@ -87,6 +83,51 @@
           }
           @if (h.resumen.ultimaCompra) {
             <p class="favorito">Ultima compra: {{ h.resumen.ultimaCompra | date: 'mediumDate' }}</p>
+          }
+
+          <div class="direcciones-cabecera">
+            <h4>Direcciones de entrega</h4>
+            <button mat-button class="small" (click)="agregarDireccion()">
+              <svg lucideCirclePlus [size]="13"></svg> Agregar
+            </button>
+          </div>
+          @if (errorDireccion()) { <p class="error-direccion">{{ errorDireccion() }}</p> }
+
+          @if (h.cliente.direcciones?.length) {
+            @if (puntosDireccionesCliente().length > 0) {
+              <app-mapa modo="multi" [puntos]="puntosDireccionesCliente()" />
+            }
+            <ul class="lista-direcciones">
+              @for (d of h.cliente.direcciones; track d.id) {
+                <li class="direccion-item">
+                  <div class="direccion-texto">
+                    <span class="etiqueta-direccion">
+                      {{ d.etiqueta }}
+                      @if (d.predeterminada) {
+                        <mat-chip class="badge-chip good" disableRipple>Predeterminada</mat-chip>
+                      }
+                    </span>
+                    <span>{{ d.direccion }}</span>
+                    @if (d.zona) { <span class="zona-direccion">{{ d.zona }}</span> }
+                  </div>
+                  <div class="direccion-acciones">
+                    @if (!d.predeterminada) {
+                      <button mat-icon-button matTooltip="Usar como predeterminada" (click)="marcarPredeterminada(d)">
+                        <svg lucideStar [size]="15"></svg>
+                      </button>
+                    }
+                    <button mat-icon-button matTooltip="Editar" (click)="editarDireccion(d)">
+                      <svg lucidePencil [size]="15"></svg>
+                    </button>
+                    <button mat-icon-button matTooltip="Eliminar" (click)="eliminarDireccion(d)">
+                      <svg lucideTrash2 [size]="15"></svg>
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty">Este cliente aun no tiene direcciones guardadas.</p>
           }
 
           <h4>Pedidos</h4>

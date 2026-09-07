@@ -28,17 +28,48 @@
         <mat-label>Teléfono</mat-label>
         <input matInput type="text" [(ngModel)]="clienteTelefono" [ngModelOptions]="{ standalone: true }" />
       </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Zona</mat-label>
-        <input matInput type="text" [(ngModel)]="clienteZona" [ngModelOptions]="{ standalone: true }" />
-      </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Dirección</mat-label>
-        <input matInput type="text" [(ngModel)]="clienteDireccion" [ngModelOptions]="{ standalone: true }" />
-      </mat-form-field>
     </div>
     @if (clienteId) {
       <p class="hint">Cliente existente seleccionado (no se creara uno nuevo).</p>
+    }
+
+    <h4>Direccion de entrega</h4>
+    @if (clienteId && direccionesCliente().length > 0) {
+      <mat-form-field appearance="outline" class="campo-cliente">
+        <mat-label>Entregar a</mat-label>
+        <mat-select [(ngModel)]="direccionSeleccionadaId" [ngModelOptions]="{ standalone: true }">
+          @for (d of direccionesCliente(); track d.id) {
+            <mat-option [value]="d.id">{{ d.etiqueta }} — {{ d.direccion }}</mat-option>
+          }
+          <mat-option [value]="DIRECCION_MANUAL">Escribir otra direccion...</mat-option>
+        </mat-select>
+      </mat-form-field>
+      @if (direccionElegida(); as d) {
+        @if (d.lat && d.lng) {
+          <app-mapa modo="lectura" [lat]="+d.lat" [lng]="+d.lng" />
+        }
+      }
+    }
+
+    @if (!clienteId || direccionSeleccionadaId === DIRECCION_MANUAL) {
+      <div class="grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Zona</mat-label>
+          <input matInput type="text" [(ngModel)]="clienteZona" [ngModelOptions]="{ standalone: true }" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Dirección</mat-label>
+          <input matInput type="text" [(ngModel)]="clienteDireccion" [ngModelOptions]="{ standalone: true }" />
+        </mat-form-field>
+      </div>
+      @if (!clienteId) {
+        <button mat-button type="button" class="small" (click)="mostrarMapaUbicacion.set(!mostrarMapaUbicacion())">
+          {{ mostrarMapaUbicacion() ? 'Ocultar mapa' : 'Ubicar en el mapa (opcional)' }}
+        </button>
+        @if (mostrarMapaUbicacion()) {
+          <app-mapa modo="picker" [lat]="nuevaLat" [lng]="nuevaLng" (ubicacionElegida)="onUbicacionElegida($event)" />
+        }
+      }
     }
   </mat-card-content>
 </mat-card>

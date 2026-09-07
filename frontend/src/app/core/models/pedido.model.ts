@@ -42,8 +42,13 @@ export interface Pedido {
   problema: boolean;
   problemaDetalle: string | null;
   tipoEntrega: TipoEntrega | null;
+  /** Direccion del historial elegida para este pedido (null si solo se
+   * escribio texto a mano, o si esa direccion se borro despues). */
+  direccionId: string | null;
   direccionEntrega: string | null;
   zonaEntrega: string | null;
+  latEntrega: string | null;
+  lngEntrega: string | null;
   costoEnvio: string;
   responsableEntrega: string | null;
   fechaProgramada: string | null;
@@ -67,12 +72,16 @@ export interface CreatePedidoPayload {
     telefono?: string;
     zona?: string;
     direccion?: string;
+    lat?: number;
+    lng?: number;
   };
   liveId?: string;
   canal: CanalVenta;
   items: CreatePedidoItemPayload[];
   descuento?: number;
   tipoEntrega?: TipoEntrega;
+  /** Direccion guardada del cliente a la que se entrega (ver DireccionesService). */
+  direccionId?: string;
   direccionEntrega?: string;
   zonaEntrega?: string;
   costoEnvio?: number;

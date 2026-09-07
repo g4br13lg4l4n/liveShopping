@@ -43,7 +43,7 @@
 }
 
 .detalle {
-  width: 360px;
+  width: 420px;
   flex-shrink: 0;
 
   .detalle-cabecera {
@@ -98,5 +98,70 @@
 
   .tabla-mini {
     font-size: 0.8rem;
+  }
+
+  .direcciones-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1rem;
+
+    h4 {
+      margin: 0;
+    }
+  }
+
+  .error-direccion {
+    color: var(--bad, #c0392b);
+    font-size: 0.8rem;
+    margin: 0.25rem 0;
+  }
+
+  app-mapa {
+    display: block;
+    margin: 0.5rem 0;
+  }
+
+  .lista-direcciones {
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .direccion-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .direccion-texto {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.82rem;
+    gap: 2px;
+  }
+
+  .etiqueta-direccion {
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .zona-direccion {
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  .direccion-acciones {
+    display: flex;
+    flex-shrink: 0;
   }
 }

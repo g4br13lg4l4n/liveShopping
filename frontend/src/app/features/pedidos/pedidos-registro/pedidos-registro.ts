@@ -11,15 +11,22 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatTableModule } from '@angular/material/table';
 import { ClientesService } from '../../../core/services/clientes.service';
+import { DireccionesService } from '../../../core/services/direcciones.service';
 import { ProductosService } from '../../../core/services/productos.service';
 import { PedidosService } from '../../../core/services/pedidos.service';
 import type { Cliente } from '../../../core/models/cliente.model';
+import type { Direccion } from '../../../core/models/direccion.model';
 import type { Producto } from '../../../core/models/producto.model';
 import type { CanalVenta, CreatePedidoItemPayload, Pedido } from '../../../core/models/pedido.model';
+import { Mapa, type UbicacionElegida } from '../../../shared/mapa/mapa';
 
 interface ItemCarrito extends CreatePedidoItemPayload {
   nombreProducto: string;
 }
+
+/** Valor de direccionSeleccionadaId cuando el usuario elige escribir la
+ * direccion a mano en vez de tomar una guardada del historial. */
+const DIRECCION_MANUAL = '';
 
 @Component({
   selector: 'app-pedidos-registro',
@@ -37,6 +44,7 @@ interface ItemCarrito extends CreatePedidoItemPayload {
     MatButtonModule,
     MatAutocompleteModule,
     MatTableModule,
+    Mapa,
   ],
   templateUrl: './pedidos-registro.html',
   styleUrl: './pedidos-registro.scss',
@@ -46,6 +54,7 @@ export class PedidosRegistro {
   @Output() readonly pedidoCreado = new EventEmitter<Pedido>();
 
   private readonly clientesService = inject(ClientesService);
+  private readonly direccionesService = inject(DireccionesService);
   private readonly productosService = inject(ProductosService);
   private readonly pedidosService = inject(PedidosService);
 
@@ -60,12 +69,21 @@ export class PedidosRegistro {
 
   readonly columnasItems = ['producto', 'cantidad', 'precio', 'subtotal', 'acciones'];
 
+  readonly DIRECCION_MANUAL = DIRECCION_MANUAL;
+
   // --- datos del cliente (autocompletado) ---
   clienteId: string | null = null;
   clienteNombre = '';
   clienteTelefono = '';
   clienteZona = '';
   clienteDireccion = '';
+
+  // --- direccion de entrega ---
+  readonly direccionesCliente = signal<Direccion[]>([]);
+  direccionSeleccionadaId: string = DIRECCION_MANUAL;
+  readonly mostrarMapaUbicacion = signal(false);
+  nuevaLat: number | null = null;
+  nuevaLng: number | null = null;
 
   canal: CanalVenta = 'live_tiktok';
   descuento = 0;
@@ -91,6 +109,8 @@ export class PedidosRegistro {
   onBuscarCliente(texto: string) {
     this.clienteNombre = texto;
     this.clienteId = null; // si edita el nombre, deja de referirse al cliente ya elegido
+    this.direccionesCliente.set([]);
+    this.direccionSeleccionadaId = DIRECCION_MANUAL;
     if (texto.trim().length >= 2) this.busquedaCliente$.next(texto);
     else this.sugerenciasCliente.set([]);
   }
@@ -99,9 +119,31 @@ export class PedidosRegistro {
     this.clienteId = cliente.id;
     this.clienteNombre = cliente.nombre;
     this.clienteTelefono = cliente.telefono ?? '';
-    this.clienteZona = cliente.zona ?? '';
-    this.clienteDireccion = cliente.direccion ?? '';
+    this.clienteZona = '';
+    this.clienteDireccion = '';
     this.sugerenciasCliente.set([]);
+    this.mostrarMapaUbicacion.set(false);
+
+    // Direcciones guardadas del cliente: si tiene alguna, se preselecciona
+    // la predeterminada (o la primera) en vez de pedir escribirla de nuevo.
+    this.direccionesService.listar(cliente.id).subscribe((direcciones) => {
+      this.direccionesCliente.set(direcciones);
+      const predeterminada = direcciones.find((d) => d.predeterminada);
+      this.direccionSeleccionadaId = predeterminada?.id ?? direcciones[0]?.id ?? DIRECCION_MANUAL;
+    });
+  }
+
+  direccionElegida(): Direccion | null {
+    if (this.direccionSeleccionadaId === DIRECCION_MANUAL) return null;
+    return this.direccionesCliente().find((d) => d.id === this.direccionSeleccionadaId) ?? null;
+  }
+
+  onUbicacionElegida(ubicacion: UbicacionElegida) {
+    this.nuevaLat = ubicacion.lat;
+    this.nuevaLng = ubicacion.lng;
+    if (ubicacion.direccion && !this.clienteDireccion.trim()) {
+      this.clienteDireccion = ubicacion.direccion;
+    }
   }
 
   onProductoSeleccionado() {
@@ -151,6 +193,8 @@ export class PedidosRegistro {
 
     this.enviando.set(true);
 
+    const direccionGuardada = this.direccionElegida();
+
     this.pedidosService
       .crear({
         clienteId: this.clienteId ?? undefined,
@@ -161,6 +205,8 @@ export class PedidosRegistro {
               telefono: this.clienteTelefono || undefined,
               zona: this.clienteZona || undefined,
               direccion: this.clienteDireccion || undefined,
+              lat: this.nuevaLat ?? undefined,
+              lng: this.nuevaLng ?? undefined,
             },
         canal: this.canal,
         items: this.items().map(({ productoId, cantidad, precioUnitarioVendido }) => ({
@@ -170,8 +216,12 @@ export class PedidosRegistro {
         })),
         descuento: this.descuento || undefined,
         costoEnvio: this.costoEnvio || undefined,
-        direccionEntrega: this.clienteDireccion || undefined,
-        zonaEntrega: this.clienteZona || undefined,
+        // Cliente existente con direccion guardada elegida: se manda su id
+        // y el backend toma su snapshot (texto + lat/lng). Si es cliente
+        // nuevo o se eligio escribir a mano, se manda solo el texto.
+        direccionId: direccionGuardada?.id,
+        direccionEntrega: direccionGuardada ? undefined : this.clienteDireccion || undefined,
+        zonaEntrega: direccionGuardada ? undefined : this.clienteZona || undefined,
       })
       .subscribe({
         next: (pedido) => {
@@ -184,6 +234,11 @@ export class PedidosRegistro {
           this.clienteTelefono = '';
           this.clienteZona = '';
           this.clienteDireccion = '';
+          this.direccionesCliente.set([]);
+          this.direccionSeleccionadaId = DIRECCION_MANUAL;
+          this.mostrarMapaUbicacion.set(false);
+          this.nuevaLat = null;
+          this.nuevaLng = null;
           this.descuento = 0;
           this.costoEnvio = 0;
         },

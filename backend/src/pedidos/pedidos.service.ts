@@ -17,6 +17,7 @@ import { MarcarProblemaDto } from './dto/marcar-problema.dto.js';
 import { EstadoPedido, TRANSICIONES_VALIDAS } from './enums/estado-pedido.enum.js';
 import { ClientesService } from '../clientes/clientes.service.js';
 import { Cliente } from '../clientes/entities/cliente.entity.js';
+import { DireccionesService } from '../direcciones/direcciones.service.js';
 import { calcularMargen } from '../productos/pricing.util.js';
 
 export interface ResumenFinancieroPedido {
@@ -26,6 +27,14 @@ export interface ResumenFinancieroPedido {
   gananciaNeta: number;
 }
 
+interface SnapshotDireccion {
+  direccionId: string | null;
+  direccionEntrega: string | null;
+  zonaEntrega: string | null;
+  latEntrega: string | null;
+  lngEntrega: string | null;
+}
+
 @Injectable()
 export class PedidosService {
   constructor(
@@ -33,6 +42,7 @@ export class PedidosService {
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly clientesService: ClientesService,
     private readonly estadosProductoService: EstadosProductoService,
+    private readonly direccionesService: DireccionesService,
   ) {}
 
   async listar(filtros?: { estado?: EstadoPedido; liveId?: string; clienteId?: string }) {
@@ -92,6 +102,56 @@ export class PedidosService {
   }
 
   /**
+   * Resuelve el snapshot de direccion/coordenadas de un pedido nuevo:
+   *  - Si se elige una direccion guardada (direccionId), se toma su
+   *    texto y lat/lng (el texto puede sobreescribirse a mano si viene
+   *    explicito en direccionEntrega/zonaEntrega).
+   *  - Si no se elige ninguna pero se escribio direccion a mano, se usa
+   *    tal cual (sin direccionId ni coordenadas: es solo texto).
+   *  - Si no viene nada, se usa la direccion predeterminada del cliente
+   *    (si tiene alguna guardada) para no dejar el pedido sin direccion
+   *    cuando el cliente ya la tenia registrada.
+   */
+  private async resolverDireccionEntrega(
+    clienteId: string,
+    entrada: { direccionId?: string; direccionEntrega?: string; zonaEntrega?: string },
+  ): Promise<SnapshotDireccion> {
+    if (entrada.direccionId) {
+      const direccion = await this.direccionesService.obtenerParaPedido(clienteId, entrada.direccionId);
+      return {
+        direccionId: direccion.id,
+        direccionEntrega: entrada.direccionEntrega ?? direccion.direccion,
+        zonaEntrega: entrada.zonaEntrega ?? direccion.zona,
+        latEntrega: direccion.lat,
+        lngEntrega: direccion.lng,
+      };
+    }
+
+    if (entrada.direccionEntrega) {
+      return {
+        direccionId: null,
+        direccionEntrega: entrada.direccionEntrega,
+        zonaEntrega: entrada.zonaEntrega ?? null,
+        latEntrega: null,
+        lngEntrega: null,
+      };
+    }
+
+    const direcciones = await this.direccionesService.listarPorCliente(clienteId);
+    const predeterminada = direcciones.find((d) => d.predeterminada) ?? null;
+    if (!predeterminada) {
+      return { direccionId: null, direccionEntrega: null, zonaEntrega: null, latEntrega: null, lngEntrega: null };
+    }
+    return {
+      direccionId: predeterminada.id,
+      direccionEntrega: predeterminada.direccion,
+      zonaEntrega: predeterminada.zona,
+      latEntrega: predeterminada.lat,
+      lngEntrega: predeterminada.lng,
+    };
+  }
+
+  /**
    * Operacion critica: crear un pedido y descontar stock de forma ATOMICA.
    *
    * Durante un live, dos operadores (o el mismo operador dos veces por
@@ -108,6 +168,15 @@ export class PedidosService {
     const clienteId = dto.clienteId
       ? dto.clienteId
       : (await this.clientesService.buscarOCrear(dto.cliente!)).id;
+
+    // Se resuelve fuera de la transaccion (igual que buscarOCrear arriba):
+    // son lecturas sobre un catalogo del cliente, no algo que necesite el
+    // bloqueo pessimista de la transaccion de stock.
+    const direccionSnapshot = await this.resolverDireccionEntrega(clienteId, {
+      direccionId: dto.direccionId,
+      direccionEntrega: dto.direccionEntrega,
+      zonaEntrega: dto.zonaEntrega,
+    });
 
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
@@ -171,8 +240,11 @@ export class PedidosService {
         canal: dto.canal,
         descuento: String(dto.descuento ?? 0),
         tipoEntrega: dto.tipoEntrega ?? null,
-        direccionEntrega: dto.direccionEntrega ?? cliente.direccion ?? null,
-        zonaEntrega: dto.zonaEntrega ?? cliente.zona ?? null,
+        direccionId: direccionSnapshot.direccionId,
+        direccionEntrega: direccionSnapshot.direccionEntrega,
+        zonaEntrega: direccionSnapshot.zonaEntrega,
+        latEntrega: direccionSnapshot.latEntrega,
+        lngEntrega: direccionSnapshot.lngEntrega,
         costoEnvio: String(dto.costoEnvio ?? 0),
         responsableEntrega: dto.responsableEntrega ?? null,
         fechaProgramada: dto.fechaProgramada ?? null,
@@ -242,8 +314,42 @@ export class PedidosService {
 
   async actualizarEntrega(id: string, dto: UpdateEntregaDto): Promise<Pedido> {
     const pedido = await this.obtenerPorId(id);
+
+    // La direccion/coordenadas se resuelven aparte del resto del dto,
+    // porque "elegir una direccion guardada" y "escribir texto a mano" y
+    // "solo mover el pin" son tres formas distintas de tocar el mismo
+    // snapshot y no deben pisarse entre si.
+    let direccionPatch: Partial<Pedido> = {};
+    if (dto.direccionId) {
+      const direccion = await this.direccionesService.obtenerParaPedido(pedido.clienteId, dto.direccionId);
+      direccionPatch = {
+        direccionId: direccion.id,
+        direccionEntrega: dto.direccionEntrega ?? direccion.direccion,
+        zonaEntrega: dto.zonaEntrega ?? direccion.zona,
+        latEntrega: direccion.lat,
+        lngEntrega: direccion.lng,
+      };
+    } else if (dto.direccionEntrega !== undefined || dto.zonaEntrega !== undefined) {
+      // Edicion manual del texto: se desliga de la direccion guardada que
+      // tuviera antes (si el texto ya no corresponde a esa fila, no tiene
+      // sentido seguir apuntandole).
+      direccionPatch = {
+        direccionId: null,
+        ...(dto.latEntrega !== undefined ? { latEntrega: String(dto.latEntrega) } : {}),
+        ...(dto.lngEntrega !== undefined ? { lngEntrega: String(dto.lngEntrega) } : {}),
+      };
+    } else if (dto.latEntrega !== undefined || dto.lngEntrega !== undefined) {
+      // Solo se ajusto el pin en el mapa, sin tocar el texto ni ligar a
+      // una direccion guardada distinta.
+      direccionPatch = {
+        ...(dto.latEntrega !== undefined ? { latEntrega: String(dto.latEntrega) } : {}),
+        ...(dto.lngEntrega !== undefined ? { lngEntrega: String(dto.lngEntrega) } : {}),
+      };
+    }
+
     Object.assign(pedido, {
       ...dto,
+      ...direccionPatch,
       costoEnvio: dto.costoEnvio !== undefined ? String(dto.costoEnvio) : pedido.costoEnvio,
     });
     await this.pedidosRepo.save(pedido);
