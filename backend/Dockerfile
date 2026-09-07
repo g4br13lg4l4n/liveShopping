@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# ---------- Etapa 1: dependencias + build ----------
-FROM node:22-alpine AS build
+# ---------- Etapa 1: dependencias (compartida por dev y build) ----------
+FROM node:22-alpine AS deps
 WORKDIR /app
 
 # Instala solo lo necesario para node-gyp (argon2 compila binarios nativos)
@@ -13,6 +13,19 @@ COPY package*.json ./
 # dependencias sin exactitud total con el lockfile. Ver frontend/Dockerfile.
 RUN npm install --no-audit --no-fund --legacy-peer-deps
 
+# ---------- Etapa "development": usada por docker-compose.override.yml ----------
+# Corre `nest start --watch` (necesita las devDependencies, por eso NO parte
+# de la etapa "build" de abajo, que las poda). docker-compose.override.yml
+# sincroniza ./backend/src dentro del contenedor en cada cambio (Docker
+# Compose Watch) sin necesitar reconstruir la imagen.
+FROM deps AS development
+COPY tsconfig*.json nest-cli.json ./
+COPY src ./src
+EXPOSE 3000
+CMD ["npm", "run", "start:dev"]
+
+# ---------- Etapa "build": imagen de produccion ----------
+FROM deps AS build
 COPY tsconfig*.json nest-cli.json ./
 COPY src ./src
 RUN npm run build

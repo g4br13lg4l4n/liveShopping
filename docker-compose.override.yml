@@ -1,0 +1,90 @@
+# docker-compose.override.yml
+#
+# Docker Compose combina este archivo con docker-compose.yml AUTOMATICAMENTE
+# cada vez que corres `docker compose ...` sin pasar `-f` (o sea, con tu
+# flujo normal: `docker compose up --build -d`, `docker compose watch`,
+# `docker compose down`, etc.). No hace falta ningun flag extra.
+#
+# Lo que hace: cambia backend y frontend a sus imagenes de DESARROLLO
+# (`nest start --watch` y `ng serve`, con las devDependencies incluidas)
+# en vez de las imagenes de produccion, y define reglas de Docker Compose
+# Watch para que los cambios en el codigo se reflejen en el contenedor
+# ya corriendo sin necesidad de repetir `docker compose up --build`.
+#
+# Flujo de trabajo del dia a dia:
+#   docker compose up -d --build     # primera vez, o si cambio algo que
+#                                     # no sea codigo (Dockerfile, deps)
+#   docker compose watch             # dejalo corriendo mientras programas;
+#                                     # cada guardado en backend/src o
+#                                     # frontend/src se sincroniza solo
+#
+# Requiere Docker Compose 2.22 o mas reciente (trae "docker compose watch").
+# Verifica tu version con: docker compose version
+#
+# IMPORTANTE - para un despliegue real (no tu maquina de desarrollo):
+# este archivo NO debe aplicarse. Usa uno de estos dos caminos:
+#   1. Renombra o borra este archivo antes de desplegar, o
+#   2. Fuerza a Compose a ignorarlo nombrando explicitamente el archivo
+#      base: `docker compose -f docker-compose.yml up --build -d`
+#      (al pasar -f de forma explicita, Compose deja de agregar
+#      docker-compose.override.yml automaticamente).
+
+services:
+  backend:
+    build:
+      target: development
+    environment:
+      NODE_ENV: development
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # nest start --watch compila con webpack antes de arrancar: le damos
+      # mas margen que en produccion para el primer arranque.
+      start_period: 40s
+    develop:
+      watch:
+        # Cambios en el codigo fuente: se sincronizan al contenedor ya
+        # corriendo y nest start --watch los recompila solo.
+        - action: sync
+          path: ./backend/src
+          target: /app/src
+        # Cambios de configuracion de build o dependencias: no basta con
+        # copiar el archivo, hace falta reconstruir la imagen.
+        - action: rebuild
+          path: ./backend/package.json
+        - action: rebuild
+          path: ./backend/package-lock.json
+        - action: rebuild
+          path: ./backend/tsconfig.json
+        - action: rebuild
+          path: ./backend/tsconfig.build.json
+        - action: rebuild
+          path: ./backend/nest-cli.json
+
+  frontend:
+    build:
+      target: development
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # El dev-server de Angular tarda mas en el primer arranque que
+      # nginx sirviendo archivos ya compilados.
+      start_period: 40s
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/public
+          target: /app/public
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/package-lock.json
+        - action: rebuild
+          path: ./frontend/angular.json

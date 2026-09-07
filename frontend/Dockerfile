@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# ---------- Etapa 1: build ----------
-FROM node:22-alpine AS build
+# ---------- Etapa 1: dependencias (compartida por dev y build) ----------
+FROM node:22-alpine AS deps
 WORKDIR /app
 
 COPY package*.json ./
@@ -12,6 +12,19 @@ COPY package*.json ./
 # dependencias no dispara ese caso.
 RUN npm install --no-audit --no-fund --legacy-peer-deps
 
+# ---------- Etapa "development": usada por docker-compose.override.yml ----------
+# Corre el dev-server de Angular (`ng serve`, con recarga en caliente)
+# en vez de nginx sirviendo un build estatico. docker-compose.override.yml
+# sincroniza ./frontend/src dentro del contenedor en cada cambio (Docker
+# Compose Watch) sin necesitar reconstruir la imagen. Puerto 80 (no 4200)
+# para reusar el mismo mapeo de puertos que la imagen de produccion.
+FROM deps AS development
+COPY . .
+EXPOSE 80
+CMD ["npx", "ng", "serve", "--host", "0.0.0.0", "--port", "80"]
+
+# ---------- Etapa "build": imagen de produccion ----------
+FROM deps AS build
 COPY . .
 
 # API_URL se puede inyectar como build-arg si se necesita otra URL en build time

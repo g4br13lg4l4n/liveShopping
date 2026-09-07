@@ -27,9 +27,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 
-# Docker
-docker-compose.override.yml
-
 # Postgres data (bind-mounted volume, if used)
 pgdata/
 

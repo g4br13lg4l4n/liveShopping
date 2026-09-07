@@ -69,10 +69,55 @@ Ver la decision de arquitectura completa en [`docs/ADR-001-arquitectura.md`](doc
    - Frontend: http://localhost:4200
    - API (Swagger): http://localhost:3000/api/docs
 
-## Desarrollo local (sin reconstruir la imagen en cada cambio)
+## Desarrollo con Docker Compose Watch (recomendado)
 
-Para trabajar con recarga en caliente, levanta solo Postgres con Docker y
-corre backend/frontend directo en tu maquina:
+Para no tener que correr `docker compose up --build` cada vez que cambias
+una linea de codigo, el proyecto trae un `docker-compose.override.yml` que
+Docker Compose aplica automaticamente (sin flags extra) sobre
+`docker-compose.yml`. Convierte backend y frontend en sus versiones de
+desarrollo (`nest start --watch` y `ng serve`, con recarga en caliente) y
+usa [Docker Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/)
+para sincronizar tu codigo dentro de los contenedores ya corriendo.
+
+Requiere Docker Compose 2.22 o mas reciente (trae el comando
+`docker compose watch`). Verifica tu version con `docker compose version`;
+si es menor, actualiza Docker Desktop.
+
+1. Levanta todo el stack una vez (o cuando cambies dependencias/Dockerfile):
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+2. Aplica migraciones y seed la primera vez (igual que en produccion, ver
+   arriba).
+
+3. Deja esto corriendo mientras programas:
+
+   ```bash
+   docker compose watch
+   ```
+
+   Cada vez que guardes un archivo en `backend/src` o `frontend/src`, se
+   sincroniza solo dentro del contenedor (sin rebuild): NestJS recompila y
+   reinicia, y Angular hace su recarga en caliente de siempre. Si cambias
+   `package.json`, el lockfile, o archivos de configuracion como
+   `tsconfig.json`/`angular.json`, Compose Watch reconstruye esa imagen
+   automaticamente por ti — tampoco hace falta correrlo a mano.
+
+**Para un despliegue real** (no tu maquina de desarrollo), este override
+NO debe aplicarse: o borras/renombras el archivo antes de desplegar, o
+fuerzas a Compose a ignorarlo nombrando el archivo base de forma explicita:
+
+```bash
+docker compose -f docker-compose.yml up --build -d
+```
+
+## Alternativa: correr backend/frontend fuera de Docker
+
+Si prefieres no usar Docker en absoluto para backend/frontend durante el
+desarrollo (por ejemplo, para depurar con tu IDE directo), levanta solo
+Postgres con Docker y corre backend/frontend nativos en tu maquina:
 
 ```bash
 docker compose up postgres
