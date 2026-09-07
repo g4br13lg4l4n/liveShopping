@@ -4,13 +4,13 @@
 
 <div class="tabs">
   <button type="button" [class.activa]="pestana() === 'ganadores'" (click)="cambiarPestana('ganadores')">
-    Productos ganadores
+    <svg lucideTrophy [size]="14"></svg> Productos ganadores
   </button>
   <button type="button" [class.activa]="pestana() === 'reposicion'" (click)="cambiarPestana('reposicion')">
-    Reposicion sugerida
+    <svg lucideRefreshCcw [size]="14"></svg> Reposicion sugerida
   </button>
   <button type="button" [class.activa]="pestana() === 'plataforma'" (click)="cambiarPestana('plataforma')">
-    Desempeno por plataforma
+    <svg lucideChartColumn [size]="14"></svg> Desempeno por plataforma
   </button>
 </div>
 

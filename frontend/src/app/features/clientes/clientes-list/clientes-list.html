@@ -1,12 +1,15 @@
 <div class="cabecera">
   <h2>Clientes</h2>
-  <input
-    class="buscador"
-    type="text"
-    placeholder="Buscar por nombre o telefono..."
-    [ngModel]="filtro()"
-    (ngModelChange)="buscar($event)"
-  />
+  <div class="searchbox" style="max-width: 320px;">
+    <svg lucideSearch [size]="15"></svg>
+    <input
+      class="buscador"
+      type="text"
+      placeholder="Buscar por nombre o telefono..."
+      [ngModel]="filtro()"
+      (ngModelChange)="buscar($event)"
+    />
+  </div>
 </div>
 
 <div class="layout">
@@ -36,7 +39,7 @@
       } @else if (historial(); as h) {
         <div class="detalle-cabecera">
           <h3>{{ h.cliente.nombre }}</h3>
-          <button type="button" (click)="cerrarDetalle()">Cerrar</button>
+          <button type="button" class="btn ghost small" (click)="cerrarDetalle()"><svg lucideX [size]="13"></svg> Cerrar</button>
         </div>
         <p class="datos">
           {{ h.cliente.telefono || 'Sin telefono' }}

@@ -1,5 +1,6 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { LucideCirclePlus, LucideX } from '@lucide/angular';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ProductosService } from '../../../core/services/productos.service';
 import type { Producto } from '../../../core/models/producto.model';
@@ -8,7 +9,7 @@ import { calcularPrecioSugerido, calcularMargen, clasificarMargen, ETIQUETAS_MAR
 @Component({
   selector: 'app-productos-list',
   standalone: true,
-  imports: [ReactiveFormsModule, DecimalPipe],
+  imports: [ReactiveFormsModule, DecimalPipe, LucideCirclePlus, LucideX],
   templateUrl: './productos-list.html',
   styleUrl: './productos-list.scss',
 })

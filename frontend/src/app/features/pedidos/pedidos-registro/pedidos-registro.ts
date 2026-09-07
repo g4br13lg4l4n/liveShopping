@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { LucideCirclePlus, LucideTrash, LucideCheck } from '@lucide/angular';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { ClientesService } from '../../../core/services/clientes.service';
 import { ProductosService } from '../../../core/services/productos.service';
@@ -16,7 +17,7 @@ interface ItemCarrito extends CreatePedidoItemPayload {
 @Component({
   selector: 'app-pedidos-registro',
   standalone: true,
-  imports: [FormsModule, DecimalPipe],
+  imports: [FormsModule, DecimalPipe, LucideCirclePlus, LucideTrash, LucideCheck],
   templateUrl: './pedidos-registro.html',
   styleUrl: './pedidos-registro.scss',
 })

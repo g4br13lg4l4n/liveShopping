@@ -77,6 +77,9 @@ input, select {
   th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #eee; font-size: 0.9rem; }
 
   .quitar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     border: none;
     background: none;
     color: #b3261e;
@@ -91,6 +94,9 @@ input, select {
 .ok { color: #1e6b3c; font-weight: 600; }
 
 .registrar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 0.75rem 1.5rem;
   border: none;
   border-radius: 8px;

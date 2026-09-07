@@ -1,0 +1,91 @@
+<div class="topbar">
+  <div>
+    <h1>Pedidos</h1>
+    <div class="sub">Historial completo y cambios de estado</div>
+  </div>
+  <a routerLink="/pedidos/nuevo" class="btn primary">
+    <svg lucideCirclePlus [size]="16"></svg>
+    Nuevo pedido
+  </a>
+</div>
+
+<div class="filters-bar">
+  <div class="searchbox">
+    <svg lucideSearch [size]="15"></svg>
+    <input
+      type="text"
+      placeholder="Buscar por cliente, folio o zona..."
+      [ngModel]="filtroTexto()"
+      (ngModelChange)="filtroTexto.set($event)"
+    />
+  </div>
+  <select [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event)">
+    <option value="">Todos los estados</option>
+    @for (e of estados; track e) {
+      <option [value]="e">{{ ETIQUETAS_ESTADO[e] }}</option>
+    }
+  </select>
+</div>
+
+<div class="card table-scroll">
+  <table class="tabla-datos">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Cliente</th>
+        <th>Canal</th>
+        <th>Fecha</th>
+        <th>Total</th>
+        <th>Pago</th>
+        <th>Estado</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of filtrados(); track p.id) {
+        <tr [class.flag]="p.problema">
+          <td>#{{ p.numero }}</td>
+          <td>
+            {{ p.cliente?.nombre || 'Cliente' }}
+            @if (p.problema) {
+              <svg lucideTriangleAlert [size]="13" style="color: var(--bad); vertical-align: -2px; margin-left: 4px;"></svg>
+            }
+          </td>
+          <td>{{ ETIQUETAS_CANAL[p.canal] }}</td>
+          <td>{{ p.creadoEn | date: 'short' }}</td>
+          <td>{{ p.resumen?.totalVendido || 0 | currency: 'MXN' }}</td>
+          <td>
+            <span class="badge" [class]="estadoPagoInfo(p).cls">{{ estadoPagoInfo(p).texto }}</span>
+            @if (montoPendiente(p) > 0) {
+              <div class="cell-muted" style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+                Falta {{ montoPendiente(p) | currency: 'MXN' }}
+              </div>
+            }
+          </td>
+          <td><span class="badge" [class]="badgeEstadoPedido(p.estado)">{{ ETIQUETAS_ESTADO[p.estado] }}</span></td>
+          <td>
+            <div class="row-actions">
+              @if (siguientesEstados(p).length) {
+                <select
+                  [ngModel]="''"
+                  (ngModelChange)="cambiarEstado(p, $event)"
+                  [disabled]="cambiandoId() === p.id"
+                >
+                  <option value="" disabled selected>Cambiar a...</option>
+                  @for (e of siguientesEstados(p); track e) {
+                    <option [value]="e">{{ ETIQUETAS_ESTADO[e] }}</option>
+                  }
+                </select>
+              }
+              <button type="button" class="btn small" [class.danger]="p.problema" (click)="alternarProblema(p)">
+                {{ p.problema ? 'Quitar problema' : 'Marcar problema' }}
+              </button>
+            </div>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8" class="empty">{{ cargando() ? 'Cargando pedidos...' : 'Aun no hay pedidos registrados.' }}</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,232 @@
+import type { CanalVenta, EstadoPedido, Pedido } from '../models/pedido.model';
+
+export const ETIQUETAS_ESTADO: Record<EstadoPedido, string> = {
+  apartado: 'Apartado',
+  confirmado: 'Confirmado',
+  pagado: 'Pagado',
+  empacado: 'Empacado',
+  enviado: 'Enviado',
+  entregado: 'Entregado',
+  cancelado: 'Cancelado',
+};
+
+export const ETIQUETAS_CANAL: Record<CanalVenta, string> = {
+  live_tiktok: 'Live TikTok',
+  facebook: 'Facebook Live',
+  instagram: 'Instagram Live',
+  whatsapp: 'WhatsApp',
+  otro: 'Otro',
+};
+
+/** Espejo de TRANSICIONES_VALIDAS en el backend (enums/estado-pedido.enum.ts):
+ * mantenerlas sincronizadas evita ofrecer en la UI un cambio que el
+ * servidor va a rechazar. */
+export const TRANSICIONES_VALIDAS: Record<EstadoPedido, EstadoPedido[]> = {
+  apartado: ['confirmado', 'cancelado'],
+  confirmado: ['pagado', 'cancelado'],
+  pagado: ['empacado', 'cancelado'],
+  empacado: ['enviado', 'cancelado'],
+  enviado: ['entregado', 'cancelado'],
+  entregado: [],
+  cancelado: [],
+};
+
+export function badgeEstadoPedido(estado: EstadoPedido): 'good' | 'warn' | 'bad' | 'muted' {
+  if (estado === 'cancelado') return 'muted';
+  if (estado === 'entregado') return 'good';
+  if (estado === 'apartado' || estado === 'confirmado') return 'warn';
+  return 'good';
+}
+
+/**
+ * Calculos derivados de la lista de pedidos, usados por Resumen, Pagos y
+ * Entregas. Viven en un solo lugar (igual que pricing.util en el backend)
+ * para que las tres pantallas calculen exactamente lo mismo.
+ */
+
+export type Rango = 'hoy' | 'semana' | 'mes' | 'todo';
+
+export function montoPagado(pedido: Pedido): number {
+  return (pedido.pagos ?? [])
+    .filter((p) => !p.reembolsado)
+    .reduce((suma, p) => suma + Number(p.monto), 0);
+}
+
+export function montoPendiente(pedido: Pedido): number {
+  const total = pedido.resumen?.totalVendido ?? 0;
+  return Math.max(0, Math.round((total - montoPagado(pedido)) * 100) / 100);
+}
+
+export function estadoPagoInfo(pedido: Pedido): { texto: string; cls: 'good' | 'warn' | 'bad' | 'muted' } {
+  const pagos = pedido.pagos ?? [];
+  if (pagos.length > 0 && pagos.every((p) => p.reembolsado)) return { texto: 'Reembolsado', cls: 'muted' };
+  const pagado = montoPagado(pedido);
+  const total = pedido.resumen?.totalVendido ?? 0;
+  if (pagado <= 0) return { texto: 'Pendiente', cls: 'bad' };
+  if (pagado < total) return { texto: 'Parcial', cls: 'warn' };
+  return { texto: 'Pagado', cls: 'good' };
+}
+
+export function estadoEntregaInfo(pedido: Pedido): { texto: string; cls: 'good' | 'warn' | 'bad' | 'muted' } {
+  if (pedido.estado === 'cancelado') return { texto: 'Cancelado', cls: 'muted' };
+  if (pedido.problema) return { texto: 'Problema', cls: 'bad' };
+  if (pedido.estadoEntrega === 'entregado') return { texto: 'Entregado', cls: 'good' };
+  if (pedido.estadoEntrega === 'en_ruta') return { texto: 'En ruta', cls: 'warn' };
+  return { texto: 'Por preparar', cls: 'muted' };
+}
+
+export function daysSince(iso: string | null | undefined): number {
+  if (!iso) return 0;
+  const d = new Date(iso);
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  d.setHours(0, 0, 0, 0);
+  return Math.floor((now.getTime() - d.getTime()) / 86400000);
+}
+
+function inRango(pedido: Pedido, rango: Rango): boolean {
+  if (rango === 'todo') return true;
+  const fecha = new Date(pedido.creadoEn);
+  const now = new Date();
+  if (rango === 'hoy') return fecha.toDateString() === now.toDateString();
+  if (rango === 'semana') {
+    const diff = (now.getTime() - fecha.getTime()) / 86400000;
+    return diff >= 0 && diff < 7;
+  }
+  // mes
+  return fecha.getFullYear() === now.getFullYear() && fecha.getMonth() === now.getMonth();
+}
+
+export function pedidosEnRango(pedidos: Pedido[], rango: Rango, incluirCancelados = false): Pedido[] {
+  return pedidos.filter((p) => (incluirCancelados || p.estado !== 'cancelado') && inRango(p, rango));
+}
+
+export interface Kpis {
+  totalVenta: number;
+  totalGanancia: number;
+  pendCobro: number;
+  pendCobroN: number;
+  pendEntregaN: number;
+  problemasN: number;
+  n: number;
+}
+
+export function computeKpis(pedidos: Pedido[], rango: Rango): Kpis {
+  const vs = pedidosEnRango(pedidos, rango, false);
+  let totalVenta = 0;
+  let totalGanancia = 0;
+  for (const p of vs) {
+    totalVenta += p.resumen?.totalVendido ?? 0;
+    totalGanancia += p.resumen?.gananciaNeta ?? 0;
+  }
+
+  const todos = pedidos.filter((p) => p.estado !== 'cancelado');
+  let pendCobro = 0;
+  let pendCobroN = 0;
+  let pendEntregaN = 0;
+  let problemasN = 0;
+  for (const p of todos) {
+    const mp = montoPendiente(p);
+    if (mp > 0.005) {
+      pendCobro += mp;
+      pendCobroN++;
+    }
+    if (p.estado !== 'entregado') pendEntregaN++;
+    if (p.problema) problemasN++;
+  }
+
+  return {
+    totalVenta: Math.round(totalVenta * 100) / 100,
+    totalGanancia: Math.round(totalGanancia * 100) / 100,
+    pendCobro: Math.round(pendCobro * 100) / 100,
+    pendCobroN,
+    pendEntregaN,
+    problemasN,
+    n: vs.length,
+  };
+}
+
+export interface PuntoSerie {
+  iso: string;
+  total: number;
+  dia: number;
+}
+
+export function last14DaysSeries(pedidos: Pedido[]): PuntoSerie[] {
+  const dias: PuntoSerie[] = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - i);
+    const iso = d.toISOString().slice(0, 10);
+    let total = 0;
+    for (const p of pedidos) {
+      if (p.estado === 'cancelado') continue;
+      if (p.creadoEn?.slice(0, 10) === iso) total += p.resumen?.totalVendido ?? 0;
+    }
+    dias.push({ iso, total: Math.round(total * 100) / 100, dia: d.getDate() });
+  }
+  return dias;
+}
+
+export interface RankingProducto {
+  nombre: string;
+  cantidad: number;
+  ganancia: number;
+}
+
+export function topProductos(pedidos: Pedido[], rango: Rango, n: number): RankingProducto[] {
+  const vs = pedidosEnRango(pedidos, rango, false);
+  const mapa = new Map<string, RankingProducto>();
+  for (const p of vs) {
+    for (const item of p.items ?? []) {
+      const nombre = item.producto?.nombre ?? 'Producto eliminado';
+      const actual = mapa.get(nombre) ?? { nombre, cantidad: 0, ganancia: 0 };
+      const precio = Number(item.precioUnitarioVendido);
+      const costo = item.producto?.costoUnitario ? Number(item.producto.costoUnitario) : 0;
+      actual.cantidad += item.cantidad;
+      actual.ganancia += (precio - costo) * item.cantidad;
+      mapa.set(nombre, actual);
+    }
+  }
+  return [...mapa.values()].sort((a, b) => b.ganancia - a.ganancia).slice(0, n);
+}
+
+export interface RankingCliente {
+  nombre: string;
+  total: number;
+}
+
+export function topClientes(pedidos: Pedido[], rango: Rango, n: number): RankingCliente[] {
+  const vs = pedidosEnRango(pedidos, rango, false);
+  const mapa = new Map<string, number>();
+  for (const p of vs) {
+    const nombre = p.cliente?.nombre ?? 'Cliente';
+    mapa.set(nombre, (mapa.get(nombre) ?? 0) + (p.resumen?.totalVendido ?? 0));
+  }
+  return [...mapa.entries()]
+    .map(([nombre, total]) => ({ nombre, total: Math.round(total * 100) / 100 }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, n);
+}
+
+export function apartadosPendientes(pedidos: Pedido[], minDias = 3): Pedido[] {
+  return pedidos
+    .filter((p) => p.estado !== 'cancelado' && montoPendiente(p) > 0.005 && daysSince(p.creadoEn) >= minDias)
+    .sort((a, b) => daysSince(b.creadoEn) - daysSince(a.creadoEn))
+    .slice(0, 6);
+}
+
+export function pedidosConProblema(pedidos: Pedido[]): Pedido[] {
+  return pedidos.filter((p) => p.problema && p.estado !== 'cancelado');
+}
+
+export function pedidosPendientesEntrega(pedidos: Pedido[]): Pedido[] {
+  return pedidos
+    .filter((p) => p.estado !== 'cancelado' && p.estadoEntrega !== 'entregado')
+    .sort((a, b) => {
+      const fa = a.fechaProgramada ?? '9999-99-99';
+      const fb = b.fechaProgramada ?? '9999-99-99';
+      return fa.localeCompare(fb);
+    });
+}

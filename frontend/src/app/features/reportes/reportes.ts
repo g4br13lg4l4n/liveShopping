@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { LucideTrophy, LucideRefreshCcw, LucideChartColumn } from '@lucide/angular';
 import { ReportesService } from '../../core/services/reportes.service';
 import type { ProductoGanador, ReposicionSugerida, DesempenoPlataforma } from '../../core/models/reporte.model';
 
@@ -16,7 +17,7 @@ const ETIQUETAS_CANAL: Record<string, string> = {
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, LucideTrophy, LucideRefreshCcw, LucideChartColumn],
   templateUrl: './reportes.html',
   styleUrl: './reportes.scss',
 })

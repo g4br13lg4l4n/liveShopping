@@ -11,13 +11,30 @@ export const routes: Routes = [
     loadComponent: () => import('./features/shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'pedidos' },
+      { path: '', pathMatch: 'full', redirectTo: 'resumen' },
+      {
+        path: 'resumen',
+        loadComponent: () => import('./features/resumen/resumen').then((m) => m.Resumen),
+      },
       {
         path: 'pedidos',
+        loadComponent: () =>
+          import('./features/pedidos/pedidos-list/pedidos-list').then((m) => m.PedidosList),
+      },
+      {
+        path: 'pedidos/nuevo',
         loadComponent: () =>
           import('./features/pedidos/pedidos-registro/pedidos-registro').then(
             (m) => m.PedidosRegistro,
           ),
+      },
+      {
+        path: 'pagos',
+        loadComponent: () => import('./features/pagos/pagos').then((m) => m.Pagos),
+      },
+      {
+        path: 'entregas',
+        loadComponent: () => import('./features/entregas/entregas').then((m) => m.Entregas),
       },
       {
         path: 'productos',
@@ -34,9 +51,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'lives',
+        loadComponent: () => import('./features/lives/lives').then((m) => m.Lives),
+      },
+      {
         path: 'reportes',
-        loadComponent: () =>
-          import('./features/reportes/reportes').then((m) => m.Reportes),
+        loadComponent: () => import('./features/reportes/reportes').then((m) => m.Reportes),
       },
     ],
   },

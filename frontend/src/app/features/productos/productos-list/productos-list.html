@@ -1,6 +1,11 @@
 <div class="cabecera">
   <h2>Productos</h2>
-  <button type="button" (click)="toggleForm()">
+  <button type="button" class="btn primary" (click)="toggleForm()">
+    @if (mostrarForm()) {
+      <svg lucideX [size]="16"></svg>
+    } @else {
+      <svg lucideCirclePlus [size]="16"></svg>
+    }
     {{ mostrarForm() ? 'Cancelar' : 'Nuevo producto' }}
   </button>
 </div>
@@ -38,7 +43,7 @@
       <p class="error">{{ error() }}</p>
     }
 
-    <button type="submit" [disabled]="guardando()">
+    <button type="submit" class="btn primary" [disabled]="guardando()">
       {{ guardando() ? 'Guardando...' : 'Guardar producto' }}
     </button>
   </form>

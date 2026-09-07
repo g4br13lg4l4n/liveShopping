@@ -1,5 +1,6 @@
 import type { Producto } from './producto.model';
 import type { Cliente } from './cliente.model';
+import type { Pago } from './pago.model';
 
 export type CanalVenta = 'live_tiktok' | 'facebook' | 'instagram' | 'whatsapp' | 'otro';
 export type EstadoPedido =
@@ -50,6 +51,7 @@ export interface Pedido {
   notas: string | null;
   creadoEn: string;
   resumen?: ResumenFinancieroPedido;
+  pagos?: Pago[];
 }
 
 export interface CreatePedidoItemPayload {

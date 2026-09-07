@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { LucideSearch, LucideX } from '@lucide/angular';
 import { ClientesService, type HistorialCliente } from '../../../core/services/clientes.service';
 import type { Cliente } from '../../../core/models/cliente.model';
 
 @Component({
   selector: 'app-clientes-list',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, DatePipe],
+  imports: [FormsModule, DecimalPipe, DatePipe, LucideSearch, LucideX],
   templateUrl: './clientes-list.html',
   styleUrl: './clientes-list.scss',
 })

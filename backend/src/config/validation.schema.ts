@@ -31,6 +31,9 @@ export const validationSchema = Joi.object({
   AUTH_RATE_LIMIT_MAX: Joi.number().default(10),
 
   ADMIN_SEED_NOMBRE: Joi.string().default('Administrador'),
-  ADMIN_SEED_EMAIL: Joi.string().email().optional(),
+  // tlds:false porque este correo es solo para el seed inicial en
+  // entornos locales/dev (ej. admin@bazarenvivo.local); Joi rechaza
+  // por defecto los TLD que no estan en la lista IANA (".local" no lo esta).
+  ADMIN_SEED_EMAIL: Joi.string().email({ tlds: { allow: false } }).optional(),
   ADMIN_SEED_PASSWORD: Joi.string().min(8).optional(),
 });
