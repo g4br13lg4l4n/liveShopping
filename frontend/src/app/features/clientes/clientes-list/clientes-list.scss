@@ -57,13 +57,7 @@
 
     h3 { margin: 0; }
 
-    button {
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      font-size: 0.85rem;
-      color: #6b6459;
-    }
+    /* el boton usa las clases globales .btn .ghost .small, no estilos propios */
   }
 
   .datos {

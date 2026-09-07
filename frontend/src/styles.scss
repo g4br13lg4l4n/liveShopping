@@ -28,29 +28,17 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #14160f;
-    --surface: #1c1f16;
-    --surface-2: #20241a;
-    --ink: #ece7d6;
-    --muted: #9a9c85;
-    --border: #333624;
-    --accent: #4bb488;
-    --accent-ink: #0d1a13;
-    --accent-soft: #1f3327;
-    --accent2: #d3985b;
-    --accent2-soft: #332617;
-    --good: #4bb488;
-    --good-soft: #1c3324;
-    --warn: #e0a740;
-    --warn-soft: #3a2e12;
-    --bad: #e07369;
-    --bad-soft: #3a1f1c;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
-    color-scheme: dark;
-  }
-}
+/* NOTA: el modo oscuro automatico via prefers-color-scheme se
+   desactivo a proposito. Varias pantallas mas antiguas (login,
+   productos, clientes, reportes) todavia usan colores fijos
+   pensados solo para tema claro (ej. tarjetas blancas con texto
+   oscuro por defecto); si el sistema operativo del usuario esta en
+   modo oscuro, esas pantallas quedaban con texto casi invisible
+   porque solo heredaban el color de texto oscuro (--ink) sin el
+   fondo oscuro correspondiente. La app se queda en tema claro
+   siempre por ahora. El bloque :root[data-theme='dark'] de abajo
+   se deja listo para cuando se agregue un selector de tema manual
+   que sí se aplique de forma consistente en toda la app.
 
 :root[data-theme='dark'] {
   --bg: #14160f;
