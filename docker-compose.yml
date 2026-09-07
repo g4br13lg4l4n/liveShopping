@@ -51,6 +51,12 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4200}
       AUTH_RATE_LIMIT_WINDOW_MS: ${AUTH_RATE_LIMIT_WINDOW_MS:-900000}
       AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
+      # Solo los usa `npm run seed` (no arranca con la app). Docker no
+      # copia el .env al contenedor ni lo reenvia solo; cada variable que
+      # el codigo necesite adentro debe listarse aqui explicitamente.
+      ADMIN_SEED_NOMBRE: ${ADMIN_SEED_NOMBRE:-Administrador}
+      ADMIN_SEED_EMAIL: ${ADMIN_SEED_EMAIL}
+      ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD}
     networks:
       - bazar-internal
     ports:
