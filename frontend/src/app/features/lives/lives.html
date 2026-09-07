@@ -15,13 +15,28 @@
       <div class="grid">
         <mat-form-field appearance="outline">
           <mat-label>Fecha</mat-label>
-          <input matInput [matDatepicker]="pickerFecha" [(ngModel)]="fechaSeleccionada" placeholder="Elige una fecha" />
+          <input
+            matInput
+            [matDatepicker]="pickerFecha"
+            [min]="fechaMinima"
+            [(ngModel)]="fechaSeleccionada"
+            placeholder="Elige una fecha"
+          />
           <mat-datepicker-toggle matIconSuffix [for]="pickerFecha"></mat-datepicker-toggle>
           <mat-datepicker #pickerFecha></mat-datepicker>
+          @if (fechaSeleccionada && fechaSeleccionada < fechaMinima) {
+            <mat-error>No se pueden calendarizar fechas pasadas.</mat-error>
+          }
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Hora</mat-label>
-          <input matInput [matTimepicker]="pickerHora" [(ngModel)]="horaSeleccionada" placeholder="Elige una hora" />
+          <input
+            matInput
+            [matTimepicker]="pickerHora"
+            [min]="horaMinima()"
+            [(ngModel)]="horaSeleccionada"
+            placeholder="Elige una hora"
+          />
           <mat-timepicker-toggle matIconSuffix [for]="pickerHora"></mat-timepicker-toggle>
           <mat-timepicker #pickerHora interval="15m"></mat-timepicker>
         </mat-form-field>

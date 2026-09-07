@@ -71,8 +71,24 @@ export class Lives {
   horaSeleccionada: Date | null = horaSugerida();
   plataforma: PlataformaLive = 'tiktok';
 
+  /** No se pueden calendarizar fechas pasadas: el calendario deshabilita
+   * cualquier día anterior a hoy. */
+  readonly fechaMinima = new Date();
+
   constructor() {
     this.cargar();
+  }
+
+  /** Si la fecha elegida es hoy, tampoco se puede elegir una hora ya pasada;
+   * en cualquier otro día no hay restricción de hora. */
+  horaMinima(): Date | null {
+    if (!this.fechaSeleccionada) return null;
+    const ahora = new Date();
+    const esHoy =
+      this.fechaSeleccionada.getFullYear() === ahora.getFullYear() &&
+      this.fechaSeleccionada.getMonth() === ahora.getMonth() &&
+      this.fechaSeleccionada.getDate() === ahora.getDate();
+    return esHoy ? ahora : null;
   }
 
   cargar() {
@@ -96,6 +112,10 @@ export class Lives {
       0,
       0,
     );
+
+    // Respaldo por si el formulario quedo abierto y el reloj avanzo mas alla
+    // de la hora elegida (el datepicker/timepicker ya evitan esto en la UI).
+    if (fechaHora.getTime() < Date.now()) return;
 
     this.guardando.set(true);
     this.livesService
