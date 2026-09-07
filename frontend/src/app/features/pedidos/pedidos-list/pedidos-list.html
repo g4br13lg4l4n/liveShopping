@@ -3,28 +3,33 @@
     <h1>Pedidos</h1>
     <div class="sub">Historial completo y cambios de estado</div>
   </div>
-  <a routerLink="/pedidos/nuevo" class="btn primary">
+  <a mat-flat-button color="primary" routerLink="/pedidos/nuevo">
     <svg lucideCirclePlus [size]="16"></svg>
     Nuevo pedido
   </a>
 </div>
 
 <div class="filters-bar">
-  <div class="searchbox">
-    <svg lucideSearch [size]="15"></svg>
+  <mat-form-field appearance="outline" class="campo-busqueda">
+    <mat-label>Buscar</mat-label>
+    <svg matPrefix lucideSearch [size]="15" class="icono-prefijo"></svg>
     <input
+      matInput
       type="text"
-      placeholder="Buscar por cliente, folio o zona..."
+      placeholder="Cliente, folio o zona..."
       [ngModel]="filtroTexto()"
       (ngModelChange)="filtroTexto.set($event)"
     />
-  </div>
-  <select [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event)">
-    <option value="">Todos los estados</option>
-    @for (e of estados; track e) {
-      <option [value]="e">{{ ETIQUETAS_ESTADO[e] }}</option>
-    }
-  </select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="campo-estado">
+    <mat-label>Estado</mat-label>
+    <mat-select [ngModel]="filtroEstado()" (ngModelChange)="filtroEstado.set($event)">
+      <mat-option value="">Todos los estados</mat-option>
+      @for (e of estados; track e) {
+        <mat-option [value]="e">{{ ETIQUETAS_ESTADO[e] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
 </div>
 
 <div class="card table-scroll">
@@ -66,18 +71,20 @@
           <td>
             <div class="row-actions">
               @if (siguientesEstados(p).length) {
-                <select
-                  [ngModel]="''"
-                  (ngModelChange)="cambiarEstado(p, $event)"
-                  [disabled]="cambiandoId() === p.id"
-                >
-                  <option value="" disabled selected>Cambiar a...</option>
-                  @for (e of siguientesEstados(p); track e) {
-                    <option [value]="e">{{ ETIQUETAS_ESTADO[e] }}</option>
-                  }
-                </select>
+                <mat-form-field appearance="outline" class="campo-cambiar-estado">
+                  <mat-select
+                    [ngModel]="''"
+                    (ngModelChange)="cambiarEstado(p, $event)"
+                    [disabled]="cambiandoId() === p.id"
+                    placeholder="Cambiar a..."
+                  >
+                    @for (e of siguientesEstados(p); track e) {
+                      <mat-option [value]="e">{{ ETIQUETAS_ESTADO[e] }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
               }
-              <button type="button" class="btn small" [class.danger]="p.problema" (click)="alternarProblema(p)">
+              <button mat-stroked-button class="small" [class.danger]="p.problema" (click)="alternarProblema(p)">
                 {{ p.problema ? 'Quitar problema' : 'Marcar problema' }}
               </button>
             </div>

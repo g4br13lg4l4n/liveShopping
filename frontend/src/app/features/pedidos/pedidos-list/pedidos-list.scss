@@ -2,8 +2,34 @@
   display: block;
 }
 
-.row-actions select {
-  width: auto;
-  padding: 6px 8px;
-  font-size: 12.5px;
+.filters-bar {
+  align-items: flex-start;
+}
+
+.campo-busqueda {
+  flex: 1;
+  min-width: 220px;
+}
+.campo-estado {
+  min-width: 180px;
+}
+.icono-prefijo {
+  color: var(--muted);
+  margin-right: 6px;
+}
+
+.campo-cambiar-estado {
+  width: 150px;
+
+  ::ng-deep .mat-mdc-text-field-wrapper {
+    padding-bottom: 0;
+  }
+}
+
+.row-actions {
+  align-items: center;
+}
+
+.danger {
+  color: var(--bad);
 }

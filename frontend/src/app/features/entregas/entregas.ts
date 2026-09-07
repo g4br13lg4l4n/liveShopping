@@ -2,6 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LucideMapPin, LucideTruck } from '@lucide/angular';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { PedidosService } from '../../core/services/pedidos.service';
 import type { EstadoEntrega, Pedido, TipoEntrega } from '../../core/models/pedido.model';
 import { estadoEntregaInfo, pedidosPendientesEntrega } from '../../core/services/pedidos-metrics.util';
@@ -22,7 +25,7 @@ const ETIQUETAS_TIPO_ENTREGA: Record<TipoEntrega, string> = {
 @Component({
   selector: 'app-entregas',
   standalone: true,
-  imports: [FormsModule, DatePipe, LucideMapPin, LucideTruck],
+  imports: [FormsModule, DatePipe, LucideMapPin, LucideTruck, MatCardModule, MatFormFieldModule, MatSelectModule],
   templateUrl: './entregas.html',
   styleUrl: './entregas.scss',
 })

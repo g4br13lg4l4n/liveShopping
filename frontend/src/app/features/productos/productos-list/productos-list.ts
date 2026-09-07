@@ -2,6 +2,12 @@ import { Component, inject, signal, computed } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { LucideCirclePlus, LucideX } from '@lucide/angular';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { MatTableModule } from '@angular/material/table';
+import { MatChipsModule } from '@angular/material/chips';
 import { ProductosService } from '../../../core/services/productos.service';
 import type { Producto } from '../../../core/models/producto.model';
 import { calcularPrecioSugerido, calcularMargen, clasificarMargen, ETIQUETAS_MARGEN } from '../../../shared/pricing.util';
@@ -9,7 +15,18 @@ import { calcularPrecioSugerido, calcularMargen, clasificarMargen, ETIQUETAS_MAR
 @Component({
   selector: 'app-productos-list',
   standalone: true,
-  imports: [ReactiveFormsModule, DecimalPipe, LucideCirclePlus, LucideX],
+  imports: [
+    ReactiveFormsModule,
+    DecimalPipe,
+    LucideCirclePlus,
+    LucideX,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatTableModule,
+    MatChipsModule,
+  ],
   templateUrl: './productos-list.html',
   styleUrl: './productos-list.scss',
 })
@@ -21,6 +38,8 @@ export class ProductosList {
   readonly mostrarForm = signal(false);
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
+
+  readonly displayedColumns = ['sku', 'nombre', 'categoria', 'precio', 'stock', 'estado'];
 
   readonly form = this.fb.nonNullable.group({
     sku: ['', Validators.required],
@@ -76,6 +95,12 @@ export class ProductosList {
   toggleForm() {
     this.mostrarForm.update((v) => !v);
     this.error.set(null);
+  }
+
+  estadoChipClass(estado: string): string {
+    if (estado === 'activo') return 'good';
+    if (estado === 'agotado') return 'bad';
+    return 'muted';
   }
 
   guardar() {

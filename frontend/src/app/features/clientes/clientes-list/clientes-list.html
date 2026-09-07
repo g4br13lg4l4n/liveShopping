@@ -1,101 +1,125 @@
 <div class="cabecera">
   <h2>Clientes</h2>
-  <div class="searchbox" style="max-width: 320px;">
-    <svg lucideSearch [size]="15"></svg>
+  <mat-form-field appearance="outline" class="buscador-campo">
+    <mat-label>Buscar</mat-label>
+    <svg matPrefix lucideSearch [size]="15" class="icono-prefijo"></svg>
     <input
-      class="buscador"
+      matInput
       type="text"
-      placeholder="Buscar por nombre o telefono..."
+      placeholder="Nombre o teléfono..."
       [ngModel]="filtro()"
       (ngModelChange)="buscar($event)"
     />
-  </div>
+  </mat-form-field>
 </div>
 
 <div class="layout">
-  <table class="tabla">
-    <thead>
-      <tr>
-        <th>Nombre</th><th>Telefono</th><th>Zona</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (c of clientes(); track c.id) {
-        <tr [class.seleccionada]="c.id === seleccionadoId()" (click)="seleccionar(c)">
-          <td>{{ c.nombre }}</td>
-          <td>{{ c.telefono || '-' }}</td>
-          <td>{{ c.zona || '-' }}</td>
-        </tr>
-      } @empty {
-        <tr><td colspan="3">Aun no hay clientes registrados.</td></tr>
-      }
-    </tbody>
-  </table>
+  <div class="table-scroll tabla-clientes">
+    <table mat-table [dataSource]="clientes()" class="tabla-mat">
+      <ng-container matColumnDef="nombre">
+        <th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let c">{{ c.nombre }}</td>
+      </ng-container>
+      <ng-container matColumnDef="telefono">
+        <th mat-header-cell *matHeaderCellDef>Teléfono</th>
+        <td mat-cell *matCellDef="let c">{{ c.telefono || '-' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="zona">
+        <th mat-header-cell *matHeaderCellDef>Zona</th>
+        <td mat-cell *matCellDef="let c">{{ c.zona || '-' }}</td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: displayedColumns"
+        class="fila-cliente"
+        [class.seleccionada]="row.id === seleccionadoId()"
+        (click)="seleccionar(row)"
+      ></tr>
+    </table>
+    @if (!clientes().length) {
+      <p class="empty">Aún no hay clientes registrados.</p>
+    }
+  </div>
 
   @if (seleccionadoId()) {
-    <aside class="detalle">
-      @if (cargandoHistorial()) {
-        <p>Cargando historial...</p>
-      } @else if (historial(); as h) {
-        <div class="detalle-cabecera">
-          <h3>{{ h.cliente.nombre }}</h3>
-          <button type="button" class="btn ghost small" (click)="cerrarDetalle()"><svg lucideX [size]="13"></svg> Cerrar</button>
-        </div>
-        <p class="datos">
-          {{ h.cliente.telefono || 'Sin telefono' }}
-          @if (h.cliente.zona) { · {{ h.cliente.zona }} }
-        </p>
-        @if (h.cliente.direccion) {
-          <p class="datos">{{ h.cliente.direccion }}</p>
-        }
-
-        <div class="kpis">
-          <div class="kpi">
-            <span class="valor">${{ h.resumen.totalGastado | number: '1.2-2' }}</span>
-            <span class="etiqueta">Total gastado</span>
+    <mat-card class="detalle" appearance="outlined">
+      <mat-card-content>
+        @if (cargandoHistorial()) {
+          <p>Cargando historial...</p>
+        } @else if (historial(); as h) {
+          <div class="detalle-cabecera">
+            <h3>{{ h.cliente.nombre }}</h3>
+            <button mat-button class="small" (click)="cerrarDetalle()"><svg lucideX [size]="13"></svg> Cerrar</button>
           </div>
-          <div class="kpi">
-            <span class="valor">{{ h.resumen.pedidosValidos }}</span>
-            <span class="etiqueta">Pedidos validos</span>
-          </div>
-          <div class="kpi">
-            <span class="valor">${{ h.resumen.ticketPromedio | number: '1.2-2' }}</span>
-            <span class="etiqueta">Ticket promedio</span>
-          </div>
-          <div class="kpi">
-            <span class="valor">{{ h.resumen.clienteFrecuente ? 'Si' : 'No' }}</span>
-            <span class="etiqueta">Cliente frecuente</span>
-          </div>
-        </div>
-
-        @if (h.resumen.productoFavorito; as fav) {
-          <p class="favorito">
-            Producto favorito: <strong>{{ fav.nombre }}</strong> ({{ fav.cantidadTotal }} unidades)
+          <p class="datos">
+            {{ h.cliente.telefono || 'Sin telefono' }}
+            @if (h.cliente.zona) { · {{ h.cliente.zona }} }
           </p>
-        }
-        @if (h.resumen.ultimaCompra) {
-          <p class="favorito">Ultima compra: {{ h.resumen.ultimaCompra | date: 'mediumDate' }}</p>
-        }
+          @if (h.cliente.direccion) {
+            <p class="datos">{{ h.cliente.direccion }}</p>
+          }
 
-        <h4>Pedidos</h4>
-        <table class="tabla-pedidos">
-          <thead>
-            <tr><th>#</th><th>Fecha</th><th>Canal</th><th>Estado</th></tr>
-          </thead>
-          <tbody>
-            @for (p of h.cliente.pedidos; track p.id) {
-              <tr>
-                <td>{{ p.numero }}</td>
-                <td>{{ p.creadoEn | date: 'short' }}</td>
-                <td>{{ p.canal }}</td>
-                <td><span class="badge" [class]="p.estado">{{ p.estado }}</span></td>
-              </tr>
-            } @empty {
-              <tr><td colspan="4">Sin pedidos.</td></tr>
+          <div class="kpis">
+            <div class="kpi">
+              <span class="valor">${{ h.resumen.totalGastado | number: '1.2-2' }}</span>
+              <span class="etiqueta">Total gastado</span>
+            </div>
+            <div class="kpi">
+              <span class="valor">{{ h.resumen.pedidosValidos }}</span>
+              <span class="etiqueta">Pedidos validos</span>
+            </div>
+            <div class="kpi">
+              <span class="valor">${{ h.resumen.ticketPromedio | number: '1.2-2' }}</span>
+              <span class="etiqueta">Ticket promedio</span>
+            </div>
+            <div class="kpi">
+              <span class="valor">{{ h.resumen.clienteFrecuente ? 'Si' : 'No' }}</span>
+              <span class="etiqueta">Cliente frecuente</span>
+            </div>
+          </div>
+
+          @if (h.resumen.productoFavorito; as fav) {
+            <p class="favorito">
+              Producto favorito: <strong>{{ fav.nombre }}</strong> ({{ fav.cantidadTotal }} unidades)
+            </p>
+          }
+          @if (h.resumen.ultimaCompra) {
+            <p class="favorito">Ultima compra: {{ h.resumen.ultimaCompra | date: 'mediumDate' }}</p>
+          }
+
+          <h4>Pedidos</h4>
+          <div class="table-scroll">
+            <table mat-table [dataSource]="h.cliente.pedidos" class="tabla-mat tabla-mini">
+              <ng-container matColumnDef="numero">
+                <th mat-header-cell *matHeaderCellDef>#</th>
+                <td mat-cell *matCellDef="let p">{{ p.numero }}</td>
+              </ng-container>
+              <ng-container matColumnDef="fecha">
+                <th mat-header-cell *matHeaderCellDef>Fecha</th>
+                <td mat-cell *matCellDef="let p">{{ p.creadoEn | date: 'short' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="canal">
+                <th mat-header-cell *matHeaderCellDef>Canal</th>
+                <td mat-cell *matCellDef="let p">{{ p.canal }}</td>
+              </ng-container>
+              <ng-container matColumnDef="estado">
+                <th mat-header-cell *matHeaderCellDef>Estado</th>
+                <td mat-cell *matCellDef="let p">
+                  <mat-chip class="badge-chip" [class]="chipEstadoPedido(p.estado)" disableRipple>{{ p.estado }}</mat-chip>
+                </td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="columnasPedidos"></tr>
+              <tr mat-row *matRowDef="let row; columns: columnasPedidos"></tr>
+            </table>
+            @if (!h.cliente.pedidos.length) {
+              <p class="empty">Sin pedidos.</p>
             }
-          </tbody>
-        </table>
-      }
-    </aside>
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
   }
 </div>

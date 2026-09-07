@@ -6,59 +6,22 @@
 }
 
 .tabs {
-  display: flex;
-  gap: 0.5rem;
   margin-bottom: 1rem;
 
-  button {
+  ::ng-deep .mat-button-toggle-label-content {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 0.5rem 1rem;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    background: #fff;
-    cursor: pointer;
-    font-size: 0.85rem;
-
-    &.activa {
-      background: #2b2622;
-      color: #fff;
-      border-color: #2b2622;
-    }
   }
 }
 
 .ayuda {
   font-size: 0.85rem;
-  color: #6b6459;
+  color: var(--muted);
   margin: 0 0 1rem;
   max-width: 70ch;
 }
 
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-  border-radius: 12px;
-  overflow: hidden;
-
-  th, td {
-    text-align: left;
-    padding: 0.6rem 0.85rem;
-    border-bottom: 1px solid #eee;
-    font-size: 0.9rem;
-  }
-
-  .badge {
-    padding: 0.15rem 0.5rem;
-    border-radius: 6px;
-    font-size: 0.75rem;
-    background: #eee;
-
-    &.bajo_minimo { background: #fdecea; color: #a33; }
-    &.aceptable { background: #fff6e0; color: #8a6d00; }
-    &.optimo { background: #e7f6ec; color: #1e6b3c; }
-    &.excelente { background: #e3f1ff; color: #1b5fa8; }
-  }
+.table-scroll {
+  overflow-x: auto;
 }

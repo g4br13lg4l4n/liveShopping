@@ -1,62 +1,97 @@
-<div class="app-shell">
-  <aside class="sidebar">
+<mat-sidenav-container class="app-shell">
+  <mat-sidenav
+    #drawer
+    class="sidebar"
+    [mode]="esMovil() ? 'over' : 'side'"
+    [opened]="!esMovil()"
+    [fixedInViewport]="esMovil()"
+  >
     <div class="brand-block">
       <p class="brand">Bazar en Vivo</p>
       <p class="brand-sub">Control de ventas</p>
     </div>
 
-    <nav class="navlist">
-      <a routerLink="/resumen" routerLinkActive="activo" class="navlink">
-        <svg lucideLayoutDashboard [size]="18" class="ico"></svg>
-        <span class="label">Resumen</span>
+    <mat-nav-list class="navlist">
+      <a mat-list-item routerLink="/resumen" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
+        <svg lucideLayoutDashboard [size]="18" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Resumen</span>
       </a>
-      <a routerLink="/pedidos/nuevo" routerLinkActive="activo" class="navlink">
-        <svg lucideCirclePlus [size]="18" class="ico"></svg>
-        <span class="label">Nuevo pedido</span>
+      <a mat-list-item routerLink="/pedidos/nuevo" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
+        <svg lucideCirclePlus [size]="18" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Nuevo pedido</span>
       </a>
-      <a routerLink="/pedidos" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }" class="navlink">
-        <svg lucideClipboardList [size]="18" class="ico"></svg>
-        <span class="label">Pedidos</span>
+      <a
+        mat-list-item
+        routerLink="/pedidos"
+        routerLinkActive="activo"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="navlink"
+        (click)="esMovil() && drawer.close()"
+      >
+        <svg lucideClipboardList [size]="18" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Pedidos</span>
       </a>
-      <a routerLink="/pagos" routerLinkActive="activo" class="navlink">
-        <svg lucideWallet [size]="18" class="ico"></svg>
-        <span class="label">Pagos</span>
+      <a mat-list-item routerLink="/pagos" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
+        <svg lucideWallet [size]="18" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Pagos</span>
       </a>
-      <a routerLink="/entregas" routerLinkActive="activo" class="navlink">
-        <svg lucideTruck [size]="18" class="ico"></svg>
-        <span class="label">Entregas</span>
+      <a mat-list-item routerLink="/entregas" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
+        <svg lucideTruck [size]="18" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Entregas</span>
       </a>
-      <a routerLink="/clientes" routerLinkActive="activo" class="navlink">
-        <svg lucideUsers [size]="18" class="ico"></svg>
-        <span class="label">Clientes</span>
+      <a mat-list-item routerLink="/clientes" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
+        <svg lucideUsers [size]="18" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Clientes</span>
       </a>
-      <a routerLink="/productos" routerLinkActive="activo" class="navlink">
-        <svg lucidePackage [size]="18" class="ico"></svg>
-        <span class="label">Productos</span>
+      <a mat-list-item routerLink="/productos" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
+        <svg lucidePackage [size]="18" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Productos</span>
       </a>
-      <a routerLink="/lives" routerLinkActive="activo" class="navlink">
-        <svg lucideRadio [size]="18" class="ico"></svg>
-        <span class="label">Lives</span>
+      <a mat-list-item routerLink="/lives" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
+        <svg lucideRadio [size]="18" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Lives</span>
       </a>
-      <a routerLink="/reportes" routerLinkActive="activo" class="navlink">
-        <svg lucideChartColumn [size]="18" class="ico"></svg>
-        <span class="label">Reportes</span>
+      <a mat-list-item routerLink="/reportes" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
+        <svg lucideChartColumn [size]="18" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Reportes</span>
       </a>
-    </nav>
+    </mat-nav-list>
 
     <div class="usuario">
       @if (usuario(); as u) {
         <p class="nombre">{{ u.nombre }}</p>
         <p class="rol">{{ u.rol }}</p>
       }
-      <button type="button" class="btn ghost salir" (click)="salir()">
+
+      <div class="tema-switch">
+        <svg lucideSun [size]="15"></svg>
+        <mat-slide-toggle
+          [checked]="themeService.esOscuro()"
+          (change)="themeService.alternar()"
+          matTooltip="Cambiar tema claro/oscuro"
+          aria-label="Cambiar a modo oscuro"
+        ></mat-slide-toggle>
+        <svg lucideMoon [size]="15"></svg>
+      </div>
+
+      <button mat-stroked-button class="salir" (click)="salir()">
         <svg lucideLogOut [size]="16"></svg>
-        Cerrar sesion
+        Cerrar sesión
       </button>
     </div>
-  </aside>
+  </mat-sidenav>
 
-  <main class="contenido">
-    <router-outlet />
-  </main>
-</div>
+  <mat-sidenav-content>
+    @if (esMovil()) {
+      <mat-toolbar class="topbar-movil" color="primary">
+        <button mat-icon-button (click)="drawer.toggle()" aria-label="Abrir menú">
+          <svg lucideMenu [size]="20"></svg>
+        </button>
+        <span class="brand">Bazar en Vivo</span>
+      </mat-toolbar>
+    }
+    <main class="contenido">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

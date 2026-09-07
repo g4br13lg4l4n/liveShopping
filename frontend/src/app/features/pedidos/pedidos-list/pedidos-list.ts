@@ -7,6 +7,10 @@ import {
   LucideTriangleAlert,
   LucideCirclePlus,
 } from '@lucide/angular';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
 import { PedidosService } from '../../../core/services/pedidos.service';
 import type { EstadoPedido, Pedido } from '../../../core/models/pedido.model';
 import {
@@ -21,7 +25,19 @@ import {
 @Component({
   selector: 'app-pedidos-list',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe, RouterLink, LucideSearch, LucideTriangleAlert, LucideCirclePlus],
+  imports: [
+    FormsModule,
+    CurrencyPipe,
+    DatePipe,
+    RouterLink,
+    LucideSearch,
+    LucideTriangleAlert,
+    LucideCirclePlus,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+  ],
   templateUrl: './pedidos-list.html',
   styleUrl: './pedidos-list.scss',
 })

@@ -1,3 +1,35 @@
 :host {
   display: block;
 }
+
+.kpi-total {
+  .label {
+    font-size: 11.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+  }
+  .value {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .value.warn {
+    color: var(--warn);
+  }
+}
+
+.filters-bar {
+  align-items: center;
+}
+
+.campo-busqueda {
+  flex: 1;
+  min-width: 220px;
+}
+.icono-prefijo {
+  color: var(--muted);
+  margin-right: 6px;
+}

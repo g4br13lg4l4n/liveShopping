@@ -8,59 +8,64 @@
 @if (cargando()) {
   <p class="empty">Cargando entregas...</p>
 } @else if (pendientes().length === 0) {
-  <div class="card pad empty"><svg lucideTruck [size]="16"></svg> No hay entregas pendientes.</div>
+  <mat-card class="empty-card" appearance="outlined">
+    <mat-card-content class="empty"><svg lucideTruck [size]="16"></svg> No hay entregas pendientes.</mat-card-content>
+  </mat-card>
 } @else {
   @for (grupo of agrupados(); track grupo[0]) {
-    <div class="card pad" style="margin-bottom: 14px;">
-      <div class="section-title">
-        {{ grupo[0] === 'sin-fecha' ? 'Sin fecha programada' : (grupo[0] | date: 'fullDate') }}
-        <span class="subtitle">{{ grupo[1].length }} pedido(s)</span>
-      </div>
+    <mat-card class="grupo-card" appearance="outlined">
+      <mat-card-content>
+        <div class="section-title">
+          {{ grupo[0] === 'sin-fecha' ? 'Sin fecha programada' : (grupo[0] | date: 'fullDate') }}
+          <span class="subtitle">{{ grupo[1].length }} pedido(s)</span>
+        </div>
 
-      <div class="table-scroll">
-        <table class="tabla-datos">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Cliente</th>
-              <th>Tipo</th>
-              <th>Zona / direccion</th>
-              <th>Responsable</th>
-              <th>Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of grupo[1]; track p.id) {
-              <tr [class.flag]="p.problema">
-                <td>#{{ p.numero }}</td>
-                <td>{{ p.cliente?.nombre || 'Cliente' }}</td>
-                <td>{{ p.tipoEntrega ? ETIQUETAS_TIPO_ENTREGA[p.tipoEntrega] : '—' }}</td>
-                <td>
-                  <svg lucideMapPin [size]="12" style="vertical-align: -1px; color: var(--muted);"></svg>
-                  {{ p.zonaEntrega || p.direccionEntrega || '—' }}
-                </td>
-                <td>{{ p.responsableEntrega || '—' }}</td>
-                <td>
-                  <span class="badge" [class]="estadoEntregaInfo(p).cls" style="margin-right: 6px;">
-                    {{ estadoEntregaInfo(p).texto }}
-                  </span>
-                  <select
-                    [ngModel]="''"
-                    (ngModelChange)="actualizarEstado(p, $event)"
-                    [disabled]="guardandoId() === p.id"
-                    style="width: auto; display: inline-block; padding: 4px 6px; font-size: 12px;"
-                  >
-                    <option value="" disabled selected>Actualizar...</option>
-                    @for (e of estadosEntrega; track e) {
-                      <option [value]="e">{{ ETIQUETAS_ESTADO_ENTREGA[e] }}</option>
-                    }
-                  </select>
-                </td>
+        <div class="table-scroll">
+          <table class="tabla-datos">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Cliente</th>
+                <th>Tipo</th>
+                <th>Zona / direccion</th>
+                <th>Responsable</th>
+                <th>Estado</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
+            </thead>
+            <tbody>
+              @for (p of grupo[1]; track p.id) {
+                <tr [class.flag]="p.problema">
+                  <td>#{{ p.numero }}</td>
+                  <td>{{ p.cliente?.nombre || 'Cliente' }}</td>
+                  <td>{{ p.tipoEntrega ? ETIQUETAS_TIPO_ENTREGA[p.tipoEntrega] : '—' }}</td>
+                  <td>
+                    <svg lucideMapPin [size]="12" style="vertical-align: -1px; color: var(--muted);"></svg>
+                    {{ p.zonaEntrega || p.direccionEntrega || '—' }}
+                  </td>
+                  <td>{{ p.responsableEntrega || '—' }}</td>
+                  <td class="celda-estado">
+                    <span class="badge" [class]="estadoEntregaInfo(p).cls">
+                      {{ estadoEntregaInfo(p).texto }}
+                    </span>
+                    <mat-form-field appearance="outline" class="campo-estado-entrega">
+                      <mat-select
+                        [ngModel]="''"
+                        (ngModelChange)="actualizarEstado(p, $event)"
+                        [disabled]="guardandoId() === p.id"
+                        placeholder="Actualizar..."
+                      >
+                        @for (e of estadosEntrega; track e) {
+                          <mat-option [value]="e">{{ ETIQUETAS_ESTADO_ENTREGA[e] }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
   }
 }

@@ -2,45 +2,68 @@
   <h2>Reportes</h2>
 </div>
 
-<div class="tabs">
-  <button type="button" [class.activa]="pestana() === 'ganadores'" (click)="cambiarPestana('ganadores')">
+<mat-button-toggle-group class="tabs" [value]="pestana()" (change)="cambiarPestana($event.value)">
+  <mat-button-toggle value="ganadores">
     <svg lucideTrophy [size]="14"></svg> Productos ganadores
-  </button>
-  <button type="button" [class.activa]="pestana() === 'reposicion'" (click)="cambiarPestana('reposicion')">
+  </mat-button-toggle>
+  <mat-button-toggle value="reposicion">
     <svg lucideRefreshCcw [size]="14"></svg> Reposicion sugerida
-  </button>
-  <button type="button" [class.activa]="pestana() === 'plataforma'" (click)="cambiarPestana('plataforma')">
+  </mat-button-toggle>
+  <mat-button-toggle value="plataforma">
     <svg lucideChartColumn [size]="14"></svg> Desempeno por plataforma
-  </button>
-</div>
+  </mat-button-toggle>
+</mat-button-toggle-group>
 
 @if (pestana() === 'ganadores') {
   <p class="ayuda">Ordenado por ganancia total. Incluye pedidos no cancelados.</p>
-  <table class="tabla">
-    <thead>
-      <tr>
-        <th>SKU</th><th>Nombre</th><th>Unidades</th><th>Ingreso</th><th>Ganancia</th>
-        <th>Margen</th><th>Pedidos</th><th>Clientes</th><th>Lives</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (p of ganadores(); track p.productoId) {
-        <tr>
-          <td>{{ p.sku }}</td>
-          <td>{{ p.nombre }}</td>
-          <td>{{ p.unidadesVendidas }}</td>
-          <td>${{ p.ingresoTotal | number: '1.2-2' }}</td>
-          <td>${{ p.gananciaTotal | number: '1.2-2' }}</td>
-          <td><span class="badge" [class]="p.clasificacion">{{ p.margenPctPromedio * 100 | number: '1.0-0' }}%</span></td>
-          <td>{{ p.pedidosDistintos }}</td>
-          <td>{{ p.clientesDistintos }}</td>
-          <td>{{ p.livesDistintos }}</td>
-        </tr>
-      } @empty {
-        <tr><td colspan="9">Aun no hay ventas registradas en este rango.</td></tr>
-      }
-    </tbody>
-  </table>
+  <div class="table-scroll">
+    <table mat-table [dataSource]="ganadores()" class="tabla-mat">
+      <ng-container matColumnDef="sku">
+        <th mat-header-cell *matHeaderCellDef>SKU</th>
+        <td mat-cell *matCellDef="let p">{{ p.sku }}</td>
+      </ng-container>
+      <ng-container matColumnDef="nombre">
+        <th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let p">{{ p.nombre }}</td>
+      </ng-container>
+      <ng-container matColumnDef="unidades">
+        <th mat-header-cell *matHeaderCellDef>Unidades</th>
+        <td mat-cell *matCellDef="let p">{{ p.unidadesVendidas }}</td>
+      </ng-container>
+      <ng-container matColumnDef="ingreso">
+        <th mat-header-cell *matHeaderCellDef>Ingreso</th>
+        <td mat-cell *matCellDef="let p">${{ p.ingresoTotal | number: '1.2-2' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="ganancia">
+        <th mat-header-cell *matHeaderCellDef>Ganancia</th>
+        <td mat-cell *matCellDef="let p">${{ p.gananciaTotal | number: '1.2-2' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="margen">
+        <th mat-header-cell *matHeaderCellDef>Margen</th>
+        <td mat-cell *matCellDef="let p">
+          <mat-chip class="badge-chip" [class]="claseMargen(p.clasificacion)" disableRipple>{{ p.margenPctPromedio * 100 | number: '1.0-0' }}%</mat-chip>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="pedidos">
+        <th mat-header-cell *matHeaderCellDef>Pedidos</th>
+        <td mat-cell *matCellDef="let p">{{ p.pedidosDistintos }}</td>
+      </ng-container>
+      <ng-container matColumnDef="clientes">
+        <th mat-header-cell *matHeaderCellDef>Clientes</th>
+        <td mat-cell *matCellDef="let p">{{ p.clientesDistintos }}</td>
+      </ng-container>
+      <ng-container matColumnDef="lives">
+        <th mat-header-cell *matHeaderCellDef>Lives</th>
+        <td mat-cell *matCellDef="let p">{{ p.livesDistintos }}</td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columnasGanadores"></tr>
+      <tr mat-row *matRowDef="let row; columns: columnasGanadores"></tr>
+    </table>
+    @if (!ganadores().length) {
+      <p class="empty">Aun no hay ventas registradas en este rango.</p>
+    }
+  </div>
 }
 
 @if (pestana() === 'reposicion') {
@@ -48,28 +71,40 @@
     Productos activos cuyo stock no alcanza para cubrir la venta esperada de los proximos dias,
     segun su ritmo de venta reciente. Solo se listan los que de verdad necesitan reposicion.
   </p>
-  <table class="tabla">
-    <thead>
-      <tr>
-        <th>SKU</th><th>Nombre</th><th>Stock actual</th><th>Vendido en el periodo</th>
-        <th>Venta diaria promedio</th><th>Unidades sugeridas a reponer</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (r of reposicion(); track r.productoId) {
-        <tr>
-          <td>{{ r.sku }}</td>
-          <td>{{ r.nombre }}</td>
-          <td>{{ r.stockDisponible }}</td>
-          <td>{{ r.unidadesVendidasPeriodo }}</td>
-          <td>{{ r.ventaDiariaPromedio }}</td>
-          <td><strong>{{ r.unidadesSugeridas }}</strong></td>
-        </tr>
-      } @empty {
-        <tr><td colspan="6">Ningun producto necesita reposicion por ahora.</td></tr>
-      }
-    </tbody>
-  </table>
+  <div class="table-scroll">
+    <table mat-table [dataSource]="reposicion()" class="tabla-mat">
+      <ng-container matColumnDef="sku">
+        <th mat-header-cell *matHeaderCellDef>SKU</th>
+        <td mat-cell *matCellDef="let r">{{ r.sku }}</td>
+      </ng-container>
+      <ng-container matColumnDef="nombre">
+        <th mat-header-cell *matHeaderCellDef>Nombre</th>
+        <td mat-cell *matCellDef="let r">{{ r.nombre }}</td>
+      </ng-container>
+      <ng-container matColumnDef="stock">
+        <th mat-header-cell *matHeaderCellDef>Stock actual</th>
+        <td mat-cell *matCellDef="let r">{{ r.stockDisponible }}</td>
+      </ng-container>
+      <ng-container matColumnDef="vendido">
+        <th mat-header-cell *matHeaderCellDef>Vendido en el periodo</th>
+        <td mat-cell *matCellDef="let r">{{ r.unidadesVendidasPeriodo }}</td>
+      </ng-container>
+      <ng-container matColumnDef="promedio">
+        <th mat-header-cell *matHeaderCellDef>Venta diaria promedio</th>
+        <td mat-cell *matCellDef="let r">{{ r.ventaDiariaPromedio }}</td>
+      </ng-container>
+      <ng-container matColumnDef="sugeridas">
+        <th mat-header-cell *matHeaderCellDef>Unidades sugeridas a reponer</th>
+        <td mat-cell *matCellDef="let r"><strong>{{ r.unidadesSugeridas }}</strong></td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columnasReposicion"></tr>
+      <tr mat-row *matRowDef="let row; columns: columnasReposicion"></tr>
+    </table>
+    @if (!reposicion().length) {
+      <p class="empty">Ningun producto necesita reposicion por ahora.</p>
+    }
+  </div>
 }
 
 @if (pestana() === 'plataforma') {
@@ -77,28 +112,46 @@
     La conversion (pedidos por live) solo aplica a canales con una plataforma de live equivalente
     (Live TikTok, Facebook, Instagram). WhatsApp y Otro no tienen lives asociados, por eso se muestran sin ese dato.
   </p>
-  <table class="tabla">
-    <thead>
-      <tr>
-        <th>Canal</th><th>Pedidos</th><th>Unidades</th><th>Ventas</th><th>Ganancia</th>
-        <th>Ticket promedio</th><th>Lives realizados</th><th>Pedidos por live</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (p of plataformas(); track p.canal) {
-        <tr>
-          <td>{{ etiquetaCanal(p.canal) }}</td>
-          <td>{{ p.pedidos }}</td>
-          <td>{{ p.unidadesVendidas }}</td>
-          <td>${{ p.ventasTotales | number: '1.2-2' }}</td>
-          <td>${{ p.gananciaTotal | number: '1.2-2' }}</td>
-          <td>${{ p.ticketPromedio | number: '1.2-2' }}</td>
-          <td>{{ p.livesRealizados ?? '-' }}</td>
-          <td>{{ p.conversionPedidosPorLive ?? '-' }}</td>
-        </tr>
-      } @empty {
-        <tr><td colspan="8">Aun no hay ventas registradas.</td></tr>
-      }
-    </tbody>
-  </table>
+  <div class="table-scroll">
+    <table mat-table [dataSource]="plataformas()" class="tabla-mat">
+      <ng-container matColumnDef="canal">
+        <th mat-header-cell *matHeaderCellDef>Canal</th>
+        <td mat-cell *matCellDef="let p">{{ etiquetaCanal(p.canal) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="pedidos">
+        <th mat-header-cell *matHeaderCellDef>Pedidos</th>
+        <td mat-cell *matCellDef="let p">{{ p.pedidos }}</td>
+      </ng-container>
+      <ng-container matColumnDef="unidades">
+        <th mat-header-cell *matHeaderCellDef>Unidades</th>
+        <td mat-cell *matCellDef="let p">{{ p.unidadesVendidas }}</td>
+      </ng-container>
+      <ng-container matColumnDef="ventas">
+        <th mat-header-cell *matHeaderCellDef>Ventas</th>
+        <td mat-cell *matCellDef="let p">${{ p.ventasTotales | number: '1.2-2' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="ganancia">
+        <th mat-header-cell *matHeaderCellDef>Ganancia</th>
+        <td mat-cell *matCellDef="let p">${{ p.gananciaTotal | number: '1.2-2' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="ticket">
+        <th mat-header-cell *matHeaderCellDef>Ticket promedio</th>
+        <td mat-cell *matCellDef="let p">${{ p.ticketPromedio | number: '1.2-2' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="lives">
+        <th mat-header-cell *matHeaderCellDef>Lives realizados</th>
+        <td mat-cell *matCellDef="let p">{{ p.livesRealizados ?? '-' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="conversion">
+        <th mat-header-cell *matHeaderCellDef>Pedidos por live</th>
+        <td mat-cell *matCellDef="let p">{{ p.conversionPedidosPorLive ?? '-' }}</td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columnasPlataforma"></tr>
+      <tr mat-row *matRowDef="let row; columns: columnasPlataforma"></tr>
+    </table>
+    @if (!plataformas().length) {
+      <p class="empty">Aun no hay ventas registradas.</p>
+    }
+  </div>
 }

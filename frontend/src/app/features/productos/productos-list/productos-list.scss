@@ -3,77 +3,50 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1rem;
-
-  /* el boton usa las clases globales .btn .primary, no estilos propios */
 }
 
 .form-producto {
-  background: #fff;
-  border-radius: 12px;
-  padding: 1.25rem;
   margin-bottom: 1.5rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0 0.75rem;
   }
 
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-
-  input {
-    padding: 0.5rem;
-    border: 1px solid #ccc;
-    border-radius: 6px;
+  mat-form-field {
+    width: 100%;
   }
 
   .sugerencia {
-    margin: 1rem 0;
+    margin: 0.25rem 0 1rem;
     padding: 0.6rem 0.85rem;
     border-radius: 8px;
     font-size: 0.9rem;
 
-    &.bajo_minimo { background: #fdecea; color: #a33; }
-    &.aceptable { background: #fff6e0; color: #8a6d00; }
-    &.optimo { background: #e7f6ec; color: #1e6b3c; }
-    &.excelente { background: #e3f1ff; color: #1b5fa8; }
+    &.bajo_minimo {
+      background: var(--bad-soft);
+      color: var(--bad);
+    }
+    &.aceptable {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+    &.optimo {
+      background: var(--good-soft);
+      color: var(--good);
+    }
+    &.excelente {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
   }
 
-  .error { color: #b3261e; }
-
-  /* el boton usa las clases globales .btn .primary, no estilos propios */
+  .error {
+    color: var(--bad);
+  }
 }
 
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-  border-radius: 12px;
-  overflow: hidden;
-
-  th, td {
-    text-align: left;
-    padding: 0.6rem 0.85rem;
-    border-bottom: 1px solid #eee;
-    font-size: 0.9rem;
-  }
-
-  .badge {
-    padding: 0.15rem 0.5rem;
-    border-radius: 6px;
-    font-size: 0.75rem;
-    text-transform: capitalize;
-    background: #eee;
-
-    &.activo { background: #e7f6ec; color: #1e6b3c; }
-    &.agotado { background: #fdecea; color: #a33; }
-    &.descartado { background: #eee; color: #777; }
-  }
+.table-scroll {
+  overflow-x: auto;
 }

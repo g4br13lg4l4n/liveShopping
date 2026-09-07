@@ -1,76 +1,105 @@
 .app-shell {
-  display: flex;
-  min-height: 100dvh;
-  background: var(--bg);
+  height: 100dvh;
 }
 
 .sidebar {
-  width: 236px;
-  flex-shrink: 0;
-  background: var(--surface-2);
-  border-right: 1px solid var(--border);
+  width: 250px;
   display: flex;
   flex-direction: column;
-  padding: 20px 14px;
-  gap: 16px;
-  position: sticky;
-  top: 0;
-  height: 100dvh;
-  overflow-y: auto;
+  padding: 16px 10px;
+  gap: 14px;
+  background: var(--surface-2);
 }
 
 .brand-block {
-  padding: 4px 8px 10px;
+  padding: 6px 12px 12px;
   border-bottom: 1px solid var(--border);
 }
-.brand { font-size: 20px; font-weight: 600; line-height: 1.15; margin: 0; color: var(--accent); }
-.brand-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.brand {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--accent);
+}
+.brand-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
 
-.navlist { display: flex; flex-direction: column; gap: 2px; }
+.navlist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 
 .navlink {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-  border: 1px solid transparent;
+  .ico {
+    flex-shrink: 0;
+  }
+}
 
-  .ico { flex-shrink: 0; }
-
-  &:hover { background: var(--surface); color: var(--ink); }
-  &.activo { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft); }
+/* mat-list-item pinta su propio fondo internamente; sobreescribimos el
+   color del enlace activo (marcado por routerLinkActive="activo") para que
+   use los tokens de marca en vez del estilo por defecto de Material. */
+::ng-deep .navlink.activo {
+  --mdc-list-list-item-label-text-color: var(--accent);
+  color: var(--accent);
+}
+::ng-deep .navlink.activo .mdc-list-item__content,
+::ng-deep .navlink.activo svg {
+  color: var(--accent);
 }
 
 .usuario {
   margin-top: auto;
   border-top: 1px solid var(--border);
-  padding-top: 12px;
+  padding: 12px 10px 4px;
   font-size: 0.85rem;
 
-  .nombre { margin: 0; font-weight: 600; }
-  .rol { margin: 0 0 0.75rem; color: var(--muted); text-transform: capitalize; }
+  .nombre {
+    margin: 0;
+    font-weight: 600;
+  }
+  .rol {
+    margin: 0 0 10px;
+    color: var(--muted);
+    text-transform: capitalize;
+  }
 
-  .salir { width: 100%; justify-content: center; }
+  .salir {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.tema-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+
+.topbar-movil {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 10px;
+
+  .brand {
+    color: inherit;
+  }
 }
 
 .contenido {
-  flex: 1;
-  min-width: 0;
   padding: 28px 34px 60px;
-  overflow-y: auto;
 }
 
 @media (max-width: 840px) {
-  .app-shell { flex-direction: column; }
-  .sidebar { width: 100%; height: auto; position: static; flex-direction: row; align-items: center; overflow-x: auto; }
-  .brand-block { border-bottom: none; padding: 4px 12px 4px 0; border-right: 1px solid var(--border); }
-  .navlist { flex-direction: row; }
-  .navlink .label { display: none; }
-  .usuario { display: none; }
-  .contenido { padding: 18px 16px 50px; }
+  .contenido {
+    padding: 18px 16px 50px;
+  }
 }

@@ -2,6 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LucideCirclePlus, LucideRadio, LucideTrendingUp } from '@lucide/angular';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
 import { LivesService } from '../../core/services/lives.service';
 import type { Live, PlataformaLive } from '../../core/models/live.model';
 
@@ -15,7 +20,19 @@ const ETIQUETAS_PLATAFORMA: Record<PlataformaLive, string> = {
 @Component({
   selector: 'app-lives',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe, LucideCirclePlus, LucideRadio, LucideTrendingUp],
+  imports: [
+    FormsModule,
+    CurrencyPipe,
+    DatePipe,
+    LucideCirclePlus,
+    LucideRadio,
+    LucideTrendingUp,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+  ],
   templateUrl: './lives.html',
   styleUrl: './lives.scss',
 })

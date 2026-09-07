@@ -10,6 +10,9 @@ import {
   LucideThumbsUp,
   LucidePackage,
 } from '@lucide/angular';
+import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { PedidosService } from '../../core/services/pedidos.service';
 import type { Pedido } from '../../core/models/pedido.model';
 import {
@@ -38,6 +41,9 @@ import {
     LucideTriangleAlert,
     LucideThumbsUp,
     LucidePackage,
+    MatCardModule,
+    MatButtonModule,
+    MatButtonToggleModule,
   ],
   templateUrl: './resumen.html',
   styleUrl: './resumen.scss',

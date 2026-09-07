@@ -3,98 +3,104 @@
     <h1>Lives</h1>
     <div class="sub">Planeacion y resultado de cada transmision</div>
   </div>
-  <button type="button" class="btn primary" (click)="mostrarForm.set(!mostrarForm())">
+  <button mat-flat-button color="primary" type="button" (click)="mostrarForm.set(!mostrarForm())">
     <svg lucideCirclePlus [size]="16"></svg>
     Planear live
   </button>
 </div>
 
 @if (mostrarForm()) {
-  <div class="card pad" style="margin-bottom: 16px;">
-    <div class="form-grid">
-      <div class="field">
-        <label>Fecha y hora</label>
-        <input type="datetime-local" [(ngModel)]="fecha" />
+  <mat-card class="form-live" appearance="outlined">
+    <mat-card-content>
+      <div class="grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha y hora</mat-label>
+          <input matInput type="datetime-local" [(ngModel)]="fecha" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Plataforma</mat-label>
+          <mat-select [(ngModel)]="plataforma">
+            @for (p of plataformas; track p) {
+              <mat-option [value]="p">{{ ETIQUETAS_PLATAFORMA[p] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
       </div>
-      <div class="field">
-        <label>Plataforma</label>
-        <select [(ngModel)]="plataforma">
-          @for (p of plataformas; track p) {
-            <option [value]="p">{{ ETIQUETAS_PLATAFORMA[p] }}</option>
-          }
-        </select>
+      <div class="acciones">
+        <button mat-button type="button" (click)="mostrarForm.set(false)">Cancelar</button>
+        <button mat-flat-button color="primary" type="button" [disabled]="guardando()" (click)="crearLive()">
+          {{ guardando() ? 'Guardando...' : 'Guardar' }}
+        </button>
       </div>
-    </div>
-    <div class="modal-actions" style="margin-top: 14px;">
-      <button type="button" class="btn ghost" (click)="mostrarForm.set(false)">Cancelar</button>
-      <button type="button" class="btn primary" [disabled]="guardando()" (click)="crearLive()">
-        {{ guardando() ? 'Guardando...' : 'Guardar' }}
-      </button>
-    </div>
-  </div>
+    </mat-card-content>
+  </mat-card>
 }
 
 @if (cargando()) {
   <p class="empty">Cargando lives...</p>
 } @else if (lives().length === 0) {
-  <div class="card pad empty"><svg lucideRadio [size]="16"></svg> Aun no registras lives. Planea el primero antes de transmitir.</div>
+  <mat-card class="empty-card" appearance="outlined">
+    <mat-card-content class="empty"><svg lucideRadio [size]="16"></svg> Aun no registras lives. Planea el primero antes de transmitir.</mat-card-content>
+  </mat-card>
 } @else {
-  <div class="list-cards" style="display: flex; flex-direction: column; gap: 10px;">
+  <div class="list-cards">
     @for (l of lives(); track l.id) {
-      <div class="card pad live-card" style="cursor: pointer;" (click)="verDetalle(l)">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
-          <div>
-            <div style="font-weight: 600; display: flex; align-items: center; gap: 6px;">
-              <svg lucideRadio [size]="15" [style.color]="l.activo ? 'var(--accent)' : 'var(--muted)'"></svg>
-              {{ l.fecha | date: 'medium' }}
-            </div>
-            <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">
-              {{ ETIQUETAS_PLATAFORMA[l.plataforma] }}
-              @if (!l.activo) { · inactivo }
+      <mat-card class="live-card" appearance="outlined" (click)="verDetalle(l)">
+        <mat-card-content>
+          <div class="live-cabecera">
+            <div>
+              <div class="fecha">
+                <svg lucideRadio [size]="15" [style.color]="l.activo ? 'var(--accent)' : 'var(--muted)'"></svg>
+                {{ l.fecha | date: 'medium' }}
+              </div>
+              <div class="meta">
+                {{ ETIQUETAS_PLATAFORMA[l.plataforma] }}
+                @if (!l.activo) { · inactivo }
+              </div>
             </div>
           </div>
-        </div>
 
-        @if (seleccionadoId() === l.id) {
-          @if (cargandoDetalle()) {
-            <p class="empty">Cargando resultados...</p>
-          } @else if (detalle(); as d) {
-            <div class="kpi-grid" style="margin-top: 14px; margin-bottom: 0;">
-              <div class="card kpi" style="box-shadow: none;">
-                <div class="label">Pedidos</div>
-                <div class="value">{{ d.kpis?.pedidosGenerados || 0 }}</div>
-              </div>
-              <div class="card kpi" style="box-shadow: none;">
-                <div class="label">Ventas</div>
-                <div class="value">{{ d.kpis?.ventasTotales || 0 | currency: 'MXN' }}</div>
-              </div>
-              <div class="card kpi" style="box-shadow: none;">
-                <div class="label">Ganancia</div>
-                <div class="value good">{{ d.kpis?.gananciaTotal || 0 | currency: 'MXN' }}</div>
-              </div>
-            </div>
-            @if (d.kpis?.productosMasPedidos?.length) {
-              <div style="margin-top: 12px;">
-                <div class="section-title" style="margin-bottom: 6px;">
-                  <svg lucideTrendingUp [size]="13" style="display: inline; vertical-align: -2px;"></svg>
-                  Productos mas pedidos
+          @if (seleccionadoId() === l.id) {
+            @if (cargandoDetalle()) {
+              <p class="empty">Cargando resultados...</p>
+            } @else if (detalle(); as d) {
+              <div class="kpi-grid detalle-kpis">
+                <div class="card kpi">
+                  <div class="label">Pedidos</div>
+                  <div class="value">{{ d.kpis?.pedidosGenerados || 0 }}</div>
                 </div>
-                <div class="rank-list">
-                  @for (p of d.kpis!.productosMasPedidos; track p.productoId) {
-                    <div class="rank-row">
-                      <span class="name">{{ p.nombre }}</span>
-                      <span class="amt">{{ p.cantidadTotal }} uds.</span>
-                    </div>
-                  }
+                <div class="card kpi">
+                  <div class="label">Ventas</div>
+                  <div class="value">{{ d.kpis?.ventasTotales || 0 | currency: 'MXN' }}</div>
+                </div>
+                <div class="card kpi">
+                  <div class="label">Ganancia</div>
+                  <div class="value good">{{ d.kpis?.gananciaTotal || 0 | currency: 'MXN' }}</div>
                 </div>
               </div>
-            }
-            @if (d.comentarios) {
-              <p style="margin-top: 12px; font-size: 13px; color: var(--muted);">{{ d.comentarios }}</p>
+              @if (d.kpis?.productosMasPedidos?.length) {
+                <div class="productos-top">
+                  <div class="section-title">
+                    <svg lucideTrendingUp [size]="13" style="display: inline; vertical-align: -2px;"></svg>
+                    Productos mas pedidos
+                  </div>
+                  <div class="rank-list">
+                    @for (p of d.kpis!.productosMasPedidos; track p.productoId) {
+                      <div class="rank-row">
+                        <span class="name">{{ p.nombre }}</span>
+                        <span class="amt">{{ p.cantidadTotal }} uds.</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+              @if (d.comentarios) {
+                <p class="comentarios">{{ d.comentarios }}</p>
+              }
             }
           }
-        }
-      </div>
+        </mat-card-content>
+      </mat-card>
     }
   </div>
 }

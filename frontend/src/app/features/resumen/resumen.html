@@ -3,156 +3,166 @@
     <h1>Resumen</h1>
     <div class="sub">Panorama del negocio</div>
   </div>
-  <div style="display: flex; gap: 6px;">
+  <mat-button-toggle-group class="selector-rango" [value]="rango()" (change)="rango.set($event.value)">
     @for (r of rangos; track r.valor) {
-      <button
-        type="button"
-        class="btn small"
-        [class.primary]="rango() === r.valor"
-        [class.ghost]="rango() !== r.valor"
-        (click)="rango.set(r.valor)"
-      >
-        {{ r.etiqueta }}
-      </button>
+      <mat-button-toggle [value]="r.valor">{{ r.etiqueta }}</mat-button-toggle>
     }
-  </div>
+  </mat-button-toggle-group>
 </div>
 
 @if (cargando()) {
   <p class="empty">Cargando resumen...</p>
 } @else {
   <div class="kpi-grid">
-    <div class="card kpi">
-      <div class="label">Ventas</div>
-      <div class="value">{{ kpis().totalVenta | currency: 'MXN' }}</div>
-      <div class="foot"><svg lucideCircleDollarSign [size]="13"></svg> {{ kpis().n }} pedido(s)</div>
-    </div>
-    <div class="card kpi">
-      <div class="label">Ganancia</div>
-      <div class="value good">{{ kpis().totalGanancia | currency: 'MXN' }}</div>
-      <div class="foot">
-        <svg lucideTrendingUp [size]="13"></svg>
-        {{ kpis().totalVenta ? (kpis().totalGanancia / kpis().totalVenta * 100 | number: '1.0-0') : 0 }}% margen
-      </div>
-    </div>
-    <div class="card kpi">
-      <div class="label">Por cobrar</div>
-      <div class="value warn">{{ kpis().pendCobro | currency: 'MXN' }}</div>
-      <div class="foot"><svg lucideWallet [size]="13"></svg> {{ kpis().pendCobroN }} pedido(s)</div>
-    </div>
-    <div class="card kpi">
-      <div class="label">Por entregar</div>
-      <div class="value">{{ kpis().pendEntregaN }}</div>
-      <div class="foot"><svg lucideTruck [size]="13"></svg> pedido(s) pendientes</div>
-    </div>
-    <div class="card kpi">
-      <div class="label">Con problema</div>
-      <div class="value" [class.bad]="kpis().problemasN">{{ kpis().problemasN }}</div>
-      <div class="foot"><svg lucideTriangleAlert [size]="13"></svg> requieren atencion</div>
-    </div>
+    <mat-card class="kpi" appearance="outlined">
+      <mat-card-content>
+        <div class="label">Ventas</div>
+        <div class="value">{{ kpis().totalVenta | currency: 'MXN' }}</div>
+        <div class="foot"><svg lucideCircleDollarSign [size]="13"></svg> {{ kpis().n }} pedido(s)</div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card class="kpi" appearance="outlined">
+      <mat-card-content>
+        <div class="label">Ganancia</div>
+        <div class="value good">{{ kpis().totalGanancia | currency: 'MXN' }}</div>
+        <div class="foot">
+          <svg lucideTrendingUp [size]="13"></svg>
+          {{ kpis().totalVenta ? (kpis().totalGanancia / kpis().totalVenta * 100 | number: '1.0-0') : 0 }}% margen
+        </div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card class="kpi" appearance="outlined">
+      <mat-card-content>
+        <div class="label">Por cobrar</div>
+        <div class="value warn">{{ kpis().pendCobro | currency: 'MXN' }}</div>
+        <div class="foot"><svg lucideWallet [size]="13"></svg> {{ kpis().pendCobroN }} pedido(s)</div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card class="kpi" appearance="outlined">
+      <mat-card-content>
+        <div class="label">Por entregar</div>
+        <div class="value">{{ kpis().pendEntregaN }}</div>
+        <div class="foot"><svg lucideTruck [size]="13"></svg> pedido(s) pendientes</div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card class="kpi" appearance="outlined">
+      <mat-card-content>
+        <div class="label">Con problema</div>
+        <div class="value" [class.bad]="kpis().problemasN">{{ kpis().problemasN }}</div>
+        <div class="foot"><svg lucideTriangleAlert [size]="13"></svg> requieren atencion</div>
+      </mat-card-content>
+    </mat-card>
   </div>
 
   <div class="grid-2">
-    <div class="card pad">
-      <div class="section-title">Ventas — ultimos 14 dias</div>
-      <div class="chart-wrap">
-        <svg [attr.viewBox]="'0 0 ' + chartW() + ' ' + chartH">
-          @for (s of serie(); track s.iso; let i = $index) {
-            <g>
-              <title>{{ s.total | currency: 'MXN' }}</title>
-              <rect
-                class="bar"
-                [class.zero]="barAltura(s.total) === 0"
-                [attr.x]="i * (barW + gap)"
-                [attr.y]="barAltura(s.total) === 0 ? chartH - 31 : chartH - 30 - barAltura(s.total)"
-                [attr.width]="barW"
-                [attr.height]="barAltura(s.total) === 0 ? 1 : barAltura(s.total)"
-                rx="4"
-              ></rect>
-              <text class="axis-label" [attr.x]="i * (barW + gap) + barW / 2" [attr.y]="chartH - 14" text-anchor="middle">
-                {{ s.dia }}
-              </text>
-            </g>
-          }
-        </svg>
-      </div>
-    </div>
+    <mat-card class="pad" appearance="outlined">
+      <mat-card-content>
+        <div class="section-title">Ventas — ultimos 14 dias</div>
+        <div class="chart-wrap">
+          <svg [attr.viewBox]="'0 0 ' + chartW() + ' ' + chartH">
+            @for (s of serie(); track s.iso; let i = $index) {
+              <g>
+                <title>{{ s.total | currency: 'MXN' }}</title>
+                <rect
+                  class="bar"
+                  [class.zero]="barAltura(s.total) === 0"
+                  [attr.x]="i * (barW + gap)"
+                  [attr.y]="barAltura(s.total) === 0 ? chartH - 31 : chartH - 30 - barAltura(s.total)"
+                  [attr.width]="barW"
+                  [attr.height]="barAltura(s.total) === 0 ? 1 : barAltura(s.total)"
+                  rx="4"
+                ></rect>
+                <text class="axis-label" [attr.x]="i * (barW + gap) + barW / 2" [attr.y]="chartH - 14" text-anchor="middle">
+                  {{ s.dia }}
+                </text>
+              </g>
+            }
+          </svg>
+        </div>
+      </mat-card-content>
+    </mat-card>
 
-    <div class="card pad">
-      <div class="section-title">
-        Avisos
-        <span class="subtitle">apartados, problemas y stock</span>
-      </div>
-      @if (sinAvisos()) {
-        <div class="empty"><svg lucideThumbsUp [size]="15"></svg> Sin pendientes urgentes.</div>
-      } @else {
-        @for (p of apartados(); track p.id) {
-          <div class="reminder">
-            <svg lucideWallet [size]="15"></svg>
-            <div style="flex: 1;">
-              <b>{{ p.cliente?.nombre || 'Cliente' }}</b> — pedido #{{ p.numero }}
-              <span class="rmeta">· {{ daysSince(p.creadoEn) }} dias sin liquidar · {{ montoPendiente(p) | currency: 'MXN' }}</span>
+    <mat-card class="pad" appearance="outlined">
+      <mat-card-content>
+        <div class="section-title">
+          Avisos
+          <span class="subtitle">apartados, problemas y stock</span>
+        </div>
+        @if (sinAvisos()) {
+          <div class="empty"><svg lucideThumbsUp [size]="15"></svg> Sin pendientes urgentes.</div>
+        } @else {
+          @for (p of apartados(); track p.id) {
+            <div class="reminder">
+              <svg lucideWallet [size]="15"></svg>
+              <div class="reminder-texto">
+                <b>{{ p.cliente?.nombre || 'Cliente' }}</b> — pedido #{{ p.numero }}
+                <span class="rmeta">· {{ daysSince(p.creadoEn) }} dias sin liquidar · {{ montoPendiente(p) | currency: 'MXN' }}</span>
+              </div>
+              <a mat-button routerLink="/pagos">Ver</a>
             </div>
-            <a routerLink="/pagos" class="btn small">Ver</a>
-          </div>
-        }
-        @for (p of problemas(); track p.id) {
-          <div class="reminder bad">
-            <svg lucideTriangleAlert [size]="15"></svg>
-            <div style="flex: 1;">
-              <b>{{ p.cliente?.nombre || 'Cliente' }}</b> — pedido #{{ p.numero }}
-              <span class="rmeta">· {{ p.problemaDetalle || 'marcado con problema' }}</span>
+          }
+          @for (p of problemas(); track p.id) {
+            <div class="reminder bad">
+              <svg lucideTriangleAlert [size]="15"></svg>
+              <div class="reminder-texto">
+                <b>{{ p.cliente?.nombre || 'Cliente' }}</b> — pedido #{{ p.numero }}
+                <span class="rmeta">· {{ p.problemaDetalle || 'marcado con problema' }}</span>
+              </div>
+              <a mat-button routerLink="/pedidos">Ver</a>
             </div>
-            <a routerLink="/pedidos" class="btn small">Ver</a>
-          </div>
+          }
         }
-      }
-    </div>
+      </mat-card-content>
+    </mat-card>
   </div>
 
-  <div class="grid-2" style="margin-top: 16px;">
-    <div class="card pad">
-      <div class="section-title">Productos con mas ganancia</div>
-      @if (prods().length) {
-        <div class="rank-list">
-          @for (p of prods(); track p.nombre; let i = $index) {
-            <div class="rank-row">
-              <span class="n">{{ i + 1 }}</span>
-              <div style="flex: 1; min-width: 0;">
-                <div style="display: flex; justify-content: space-between;">
-                  <span class="name">{{ p.nombre }}</span>
-                  <span class="amt" style="color: var(--good);">{{ p.ganancia | currency: 'MXN' }}</span>
+  <div class="grid-2 grid-2-abajo">
+    <mat-card class="pad" appearance="outlined">
+      <mat-card-content>
+        <div class="section-title">Productos con mas ganancia</div>
+        @if (prods().length) {
+          <div class="rank-list">
+            @for (p of prods(); track p.nombre; let i = $index) {
+              <div class="rank-row">
+                <span class="n">{{ i + 1 }}</span>
+                <div class="rank-detalle">
+                  <div class="rank-linea">
+                    <span class="name">{{ p.nombre }}</span>
+                    <span class="amt amt-good">{{ p.ganancia | currency: 'MXN' }}</span>
+                  </div>
+                  <div class="bar-bg"><div class="bar-fg" [style.width.%]="(p.ganancia / maxProdGanancia()) * 100"></div></div>
                 </div>
-                <div class="bar-bg"><div class="bar-fg" [style.width.%]="(p.ganancia / maxProdGanancia()) * 100"></div></div>
               </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <div class="empty"><svg lucidePackage [size]="15"></svg> Aun no hay pedidos registrados en este periodo.</div>
-      }
-    </div>
+            }
+          </div>
+        } @else {
+          <div class="empty"><svg lucidePackage [size]="15"></svg> Aun no hay pedidos registrados en este periodo.</div>
+        }
+      </mat-card-content>
+    </mat-card>
 
-    <div class="card pad">
-      <div class="section-title">Mejores clientes</div>
-      @if (clis().length) {
-        <div class="rank-list">
-          @for (c of clis(); track c.nombre; let i = $index) {
-            <div class="rank-row">
-              <span class="n">{{ i + 1 }}</span>
-              <div style="flex: 1; min-width: 0;">
-                <div style="display: flex; justify-content: space-between;">
-                  <span class="name">{{ c.nombre }}</span>
-                  <span class="amt">{{ c.total | currency: 'MXN' }}</span>
+    <mat-card class="pad" appearance="outlined">
+      <mat-card-content>
+        <div class="section-title">Mejores clientes</div>
+        @if (clis().length) {
+          <div class="rank-list">
+            @for (c of clis(); track c.nombre; let i = $index) {
+              <div class="rank-row">
+                <span class="n">{{ i + 1 }}</span>
+                <div class="rank-detalle">
+                  <div class="rank-linea">
+                    <span class="name">{{ c.nombre }}</span>
+                    <span class="amt">{{ c.total | currency: 'MXN' }}</span>
+                  </div>
+                  <div class="bar-bg"><div class="bar-fg" [style.width.%]="(c.total / maxCliTotal()) * 100"></div></div>
                 </div>
-                <div class="bar-bg"><div class="bar-fg" [style.width.%]="(c.total / maxCliTotal()) * 100"></div></div>
               </div>
-            </div>
-          }
-        </div>
-      } @else {
-        <div class="empty">Aun no hay clientes en este periodo.</div>
-      }
-    </div>
+            }
+          </div>
+        } @else {
+          <div class="empty">Aun no hay clientes en este periodo.</div>
+        }
+      </mat-card-content>
+    </mat-card>
   </div>
 }

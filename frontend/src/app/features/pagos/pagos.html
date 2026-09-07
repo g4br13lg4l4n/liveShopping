@@ -3,26 +3,29 @@
     <h1>Pagos</h1>
     <div class="sub">Cobros pendientes y abonos</div>
   </div>
-  <div class="card kpi" style="padding: 10px 16px;">
-    <div class="label">Total por cobrar</div>
-    <div class="value warn">{{ totalPendiente() | currency: 'MXN' }}</div>
-  </div>
+  <mat-card class="kpi-total" appearance="outlined">
+    <mat-card-content>
+      <div class="label">Total por cobrar</div>
+      <div class="value warn">{{ totalPendiente() | currency: 'MXN' }}</div>
+    </mat-card-content>
+  </mat-card>
 </div>
 
 <div class="filters-bar">
-  <div class="searchbox">
-    <svg lucideSearch [size]="15"></svg>
+  <mat-form-field appearance="outline" class="campo-busqueda">
+    <mat-label>Buscar</mat-label>
+    <svg matPrefix lucideSearch [size]="15" class="icono-prefijo"></svg>
     <input
+      matInput
       type="text"
-      placeholder="Buscar por cliente o folio..."
+      placeholder="Cliente o folio..."
       [ngModel]="filtroTexto()"
       (ngModelChange)="filtroTexto.set($event)"
     />
-  </div>
-  <label class="chk" style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
-    <input type="checkbox" [ngModel]="soloPendientes()" (ngModelChange)="soloPendientes.set($event)" style="width: auto;" />
+  </mat-form-field>
+  <mat-checkbox [ngModel]="soloPendientes()" (ngModelChange)="soloPendientes.set($event)">
     Solo con saldo pendiente
-  </label>
+  </mat-checkbox>
 </div>
 
 <div class="card table-scroll">
@@ -51,7 +54,7 @@
           <td><span class="badge" [class]="estadoPagoInfo(p).cls">{{ estadoPagoInfo(p).texto }}</span></td>
           <td>
             @if (montoPendiente(p) > 0.005) {
-              <button type="button" class="btn small primary" (click)="abrirAbono(p)">
+              <button mat-flat-button color="primary" class="small" (click)="abrirAbono(p)">
                 <svg lucideWallet [size]="13"></svg> Registrar abono
               </button>
             }
@@ -63,41 +66,3 @@
     </tbody>
   </table>
 </div>
-
-@if (pedidoAbonoId(); as id) {
-  @for (p of pedidos(); track p.id) {
-    @if (p.id === id) {
-      <div class="modal-overlay" (click)="cerrarAbono()">
-        <div class="modal" (click)="$event.stopPropagation()">
-          <div class="pad">
-            <h3>Registrar abono — #{{ p.numero }}</h3>
-            <p>{{ p.cliente?.nombre }} · Saldo pendiente: {{ montoPendiente(p) | currency: 'MXN' }}</p>
-
-            <div class="form-grid">
-              <div class="field">
-                <label>Metodo de pago</label>
-                <select [(ngModel)]="metodoAbono">
-                  @for (m of metodos; track m) {
-                    <option [value]="m">{{ ETIQUETAS_METODO[m] }}</option>
-                  }
-                </select>
-              </div>
-              <div class="field">
-                <label>Monto</label>
-                <input type="number" min="0.01" step="any" [(ngModel)]="montoAbono" />
-              </div>
-            </div>
-
-            <div class="modal-actions" style="margin-top: 18px;">
-              <button type="button" class="btn ghost" (click)="cerrarAbono()">Cancelar</button>
-              <button type="button" class="btn primary" [disabled]="guardando()" (click)="registrarAbono(p)">
-                <svg lucideCheck [size]="15"></svg>
-                {{ guardando() ? 'Guardando...' : 'Registrar' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    }
-  }
-}

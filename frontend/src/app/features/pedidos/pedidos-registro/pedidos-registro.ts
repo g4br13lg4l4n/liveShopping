@@ -3,6 +3,13 @@ import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LucideCirclePlus, LucideTrash, LucideCheck } from '@lucide/angular';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatButtonModule } from '@angular/material/button';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatTableModule } from '@angular/material/table';
 import { ClientesService } from '../../../core/services/clientes.service';
 import { ProductosService } from '../../../core/services/productos.service';
 import { PedidosService } from '../../../core/services/pedidos.service';
@@ -17,7 +24,20 @@ interface ItemCarrito extends CreatePedidoItemPayload {
 @Component({
   selector: 'app-pedidos-registro',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, LucideCirclePlus, LucideTrash, LucideCheck],
+  imports: [
+    FormsModule,
+    DecimalPipe,
+    LucideCirclePlus,
+    LucideTrash,
+    LucideCheck,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatAutocompleteModule,
+    MatTableModule,
+  ],
   templateUrl: './pedidos-registro.html',
   styleUrl: './pedidos-registro.scss',
 })
@@ -34,6 +54,8 @@ export class PedidosRegistro {
   readonly enviando = signal(false);
   readonly mensaje = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+
+  readonly columnasItems = ['producto', 'cantidad', 'precio', 'subtotal', 'acciones'];
 
   // --- datos del cliente (autocompletado) ---
   clienteId: string | null = null;

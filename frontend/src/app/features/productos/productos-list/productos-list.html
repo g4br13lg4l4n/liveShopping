@@ -1,6 +1,6 @@
 <div class="cabecera">
   <h2>Productos</h2>
-  <button type="button" class="btn primary" (click)="toggleForm()">
+  <button mat-flat-button color="primary" type="button" (click)="toggleForm()">
     @if (mostrarForm()) {
       <svg lucideX [size]="16"></svg>
     } @else {
@@ -11,62 +11,81 @@
 </div>
 
 @if (mostrarForm()) {
-  <form class="form-producto" [formGroup]="form" (ngSubmit)="guardar()">
-    <div class="grid">
-      <label>SKU <input formControlName="sku" /></label>
-      <label>Nombre <input formControlName="nombre" /></label>
-      <label>Categoria <input formControlName="categoria" /></label>
-      <label>Temporada <input formControlName="temporada" /></label>
-      <label>Costo unitario <input type="number" step="any" formControlName="costoUnitario" /></label>
-      <label>Empaque <input type="number" step="any" formControlName="empaque" /></label>
-      <label>Envio <input type="number" step="any" formControlName="envio" /></label>
-      <label>Comision (0-1) <input type="number" step="any" formControlName="comisionPct" /></label>
-      <label>Descuento esperado (0-1) <input type="number" step="any" formControlName="descuentoEsperadoPct" /></label>
-      <label>Merma (0-1) <input type="number" step="any" formControlName="mermaPct" /></label>
-      <label>Margen objetivo (0-1) <input type="number" step="any" formControlName="margenObjetivoPct" /></label>
-      <label>Stock disponible <input type="number" formControlName="stockDisponible" /></label>
-      <label>Proveedor <input formControlName="proveedor" /></label>
-    </div>
+  <mat-card class="form-producto" appearance="outlined">
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="guardar()">
+        <div class="grid">
+          <mat-form-field appearance="outline"><mat-label>SKU</mat-label><input matInput formControlName="sku" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Nombre</mat-label><input matInput formControlName="nombre" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Categoría</mat-label><input matInput formControlName="categoria" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Temporada</mat-label><input matInput formControlName="temporada" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Costo unitario</mat-label><input matInput type="number" step="any" formControlName="costoUnitario" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Empaque</mat-label><input matInput type="number" step="any" formControlName="empaque" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Envío</mat-label><input matInput type="number" step="any" formControlName="envio" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Comisión (0-1)</mat-label><input matInput type="number" step="any" formControlName="comisionPct" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Descuento esperado (0-1)</mat-label><input matInput type="number" step="any" formControlName="descuentoEsperadoPct" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Merma (0-1)</mat-label><input matInput type="number" step="any" formControlName="mermaPct" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Margen objetivo (0-1)</mat-label><input matInput type="number" step="any" formControlName="margenObjetivoPct" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Stock disponible</mat-label><input matInput type="number" formControlName="stockDisponible" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Proveedor</mat-label><input matInput formControlName="proveedor" /></mat-form-field>
+        </div>
 
-    @if (sugerencia(); as s) {
-      <div class="sugerencia" [class]="s.nivel">
-        Precio sugerido: <strong>${{ s.precio | number: '1.2-2' }}</strong>
-        — margen {{ s.margenPct * 100 | number: '1.0-0' }}% ({{ s.etiqueta }})
-      </div>
-    } @else {
-      <div class="sugerencia bajo_minimo">
-        Con estos costos no es posible alcanzar el margen objetivo. Ajusta costos o baja el margen objetivo.
-      </div>
-    }
+        @if (sugerencia(); as s) {
+          <div class="sugerencia" [class]="s.nivel">
+            Precio sugerido: <strong>${{ s.precio | number: '1.2-2' }}</strong>
+            — margen {{ s.margenPct * 100 | number: '1.0-0' }}% ({{ s.etiqueta }})
+          </div>
+        } @else {
+          <div class="sugerencia bajo_minimo">
+            Con estos costos no es posible alcanzar el margen objetivo. Ajusta costos o baja el margen objetivo.
+          </div>
+        }
 
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
-    }
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
 
-    <button type="submit" class="btn primary" [disabled]="guardando()">
-      {{ guardando() ? 'Guardando...' : 'Guardar producto' }}
-    </button>
-  </form>
+        <button mat-flat-button color="primary" type="submit" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando...' : 'Guardar producto' }}
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
 }
 
-<table class="tabla">
-  <thead>
-    <tr>
-      <th>SKU</th><th>Nombre</th><th>Categoria</th><th>Precio sugerido</th><th>Stock</th><th>Estado</th>
-    </tr>
-  </thead>
-  <tbody>
-    @for (p of productos(); track p.id) {
-      <tr>
-        <td>{{ p.sku }}</td>
-        <td>{{ p.nombre }}</td>
-        <td>{{ p.categoria || '-' }}</td>
-        <td>{{ p.precioSugerido ? '$' + p.precioSugerido : '-' }}</td>
-        <td>{{ p.stockDisponible }}</td>
-        <td><span class="badge" [class]="p.estado">{{ p.estado }}</span></td>
-      </tr>
-    } @empty {
-      <tr><td colspan="6">Aun no hay productos registrados.</td></tr>
-    }
-  </tbody>
-</table>
+<div class="table-scroll">
+  <table mat-table [dataSource]="productos()" class="tabla-mat">
+    <ng-container matColumnDef="sku">
+      <th mat-header-cell *matHeaderCellDef>SKU</th>
+      <td mat-cell *matCellDef="let p">{{ p.sku }}</td>
+    </ng-container>
+    <ng-container matColumnDef="nombre">
+      <th mat-header-cell *matHeaderCellDef>Nombre</th>
+      <td mat-cell *matCellDef="let p">{{ p.nombre }}</td>
+    </ng-container>
+    <ng-container matColumnDef="categoria">
+      <th mat-header-cell *matHeaderCellDef>Categoría</th>
+      <td mat-cell *matCellDef="let p">{{ p.categoria || '-' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="precio">
+      <th mat-header-cell *matHeaderCellDef>Precio sugerido</th>
+      <td mat-cell *matCellDef="let p">{{ p.precioSugerido ? '$' + p.precioSugerido : '-' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="stock">
+      <th mat-header-cell *matHeaderCellDef>Stock</th>
+      <td mat-cell *matCellDef="let p">{{ p.stockDisponible }}</td>
+    </ng-container>
+    <ng-container matColumnDef="estado">
+      <th mat-header-cell *matHeaderCellDef>Estado</th>
+      <td mat-cell *matCellDef="let p">
+        <mat-chip class="badge-chip" [class]="estadoChipClass(p.estado)" disableRipple>{{ p.estado }}</mat-chip>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  </table>
+  @if (!productos().length) {
+    <p class="empty">Aún no hay productos registrados.</p>
+  }
+</div>
