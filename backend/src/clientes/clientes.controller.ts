@@ -32,6 +32,11 @@ export class ClientesController {
     return this.clientesService.obtenerPorId(id, incluirHistorial);
   }
 
+  @Get(':id/historial')
+  historial(@Param('id', ParseUUIDPipe) id: string) {
+    return this.clientesService.resumenHistorial(id);
+  }
+
   @Post()
   crear(@Body() dto: CreateClienteDto) {
     return this.clientesService.crear(dto);

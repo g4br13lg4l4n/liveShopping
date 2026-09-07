@@ -26,6 +26,18 @@ export const routes: Routes = [
             (m) => m.ProductosList,
           ),
       },
+      {
+        path: 'clientes',
+        loadComponent: () =>
+          import('./features/clientes/clientes-list/clientes-list').then(
+            (m) => m.ClientesList,
+          ),
+      },
+      {
+        path: 'reportes',
+        loadComponent: () =>
+          import('./features/reportes/reportes').then((m) => m.Reportes),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

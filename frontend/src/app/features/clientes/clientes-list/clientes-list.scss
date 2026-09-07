@@ -1,0 +1,118 @@
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  gap: 1rem;
+
+  h2 { margin: 0; }
+
+  .buscador {
+    flex: 1;
+    max-width: 320px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+  }
+}
+
+.layout {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+.tabla {
+  flex: 1;
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+
+  th, td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid #eee;
+    font-size: 0.9rem;
+  }
+
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #f7f4ee; }
+  tbody tr.seleccionada { background: #f0e9dd; }
+}
+
+.detalle {
+  width: 360px;
+  flex-shrink: 0;
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  .detalle-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    h3 { margin: 0; }
+
+    button {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: #6b6459;
+    }
+  }
+
+  .datos {
+    margin: 0.25rem 0;
+    font-size: 0.85rem;
+    color: #6b6459;
+  }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin: 1rem 0;
+  }
+
+  .kpi {
+    display: flex;
+    flex-direction: column;
+    background: #f4f1ea;
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+
+    .valor { font-size: 1.1rem; font-weight: 700; }
+    .etiqueta { font-size: 0.75rem; color: #6b6459; }
+  }
+
+  .favorito {
+    font-size: 0.85rem;
+    margin: 0.4rem 0;
+  }
+
+  h4 { margin: 1rem 0 0.5rem; font-size: 0.9rem; }
+
+  .tabla-pedidos {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+
+    th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #eee; }
+
+    .badge {
+      padding: 0.1rem 0.4rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      background: #eee;
+      text-transform: capitalize;
+
+      &.cancelado { background: #fdecea; color: #a33; }
+      &.entregado { background: #e7f6ec; color: #1e6b3c; }
+    }
+  }
+}

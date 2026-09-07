@@ -4,6 +4,23 @@ import { Repository, ILike } from 'typeorm';
 import { Cliente } from './entities/cliente.entity.js';
 import { CreateClienteDto } from './dto/create-cliente.dto.js';
 import { UpdateClienteDto } from './dto/update-cliente.dto.js';
+import { EstadoPedido } from '../pedidos/enums/estado-pedido.enum.js';
+
+export interface ProductoFavorito {
+  productoId: string;
+  nombre: string;
+  cantidadTotal: number;
+}
+
+export interface ResumenHistorialCliente {
+  totalGastado: number;
+  pedidosTotales: number;
+  pedidosValidos: number;
+  ticketPromedio: number;
+  productoFavorito: ProductoFavorito | null;
+  ultimaCompra: Date | null;
+  clienteFrecuente: boolean;
+}
 
 @Injectable()
 export class ClientesService {
@@ -41,6 +58,67 @@ export class ClientesService {
     });
     if (!cliente) throw new NotFoundException('Cliente no encontrado');
     return cliente;
+  }
+
+  /**
+   * Resumen financiero + de comportamiento del cliente, calculado sobre
+   * su historial de pedidos (nunca persistido: se deriva cada vez que se
+   * pide, igual que el resto de los reportes del sistema).
+   *
+   * "Validos" excluye pedidos cancelados: un pedido cancelado no
+   * representa ni gasto real ni intencion de compra confiable, asi que
+   * no cuenta para totalGastado, ticketPromedio, ultimaCompra ni el
+   * umbral de cliente frecuente.
+   */
+  async resumenHistorial(id: string): Promise<{ cliente: Cliente; resumen: ResumenHistorialCliente }> {
+    const cliente = await this.obtenerPorId(id, true);
+    const pedidosValidos = cliente.pedidos.filter((p) => p.estado !== EstadoPedido.CANCELADO);
+
+    let totalGastado = 0;
+    const cantidadPorProducto = new Map<string, { nombre: string; cantidadTotal: number }>();
+    let ultimaCompra: Date | null = null;
+
+    for (const pedido of pedidosValidos) {
+      const totalItems = pedido.items.reduce(
+        (suma, item) => suma + Number(item.precioUnitarioVendido) * item.cantidad,
+        0,
+      );
+      totalGastado += totalItems - Number(pedido.descuento) + Number(pedido.costoEnvio);
+
+      for (const item of pedido.items) {
+        const previo = cantidadPorProducto.get(item.productoId);
+        const nombre = item.producto?.nombre ?? previo?.nombre ?? '';
+        cantidadPorProducto.set(item.productoId, {
+          nombre,
+          cantidadTotal: (previo?.cantidadTotal ?? 0) + item.cantidad,
+        });
+      }
+
+      if (!ultimaCompra || pedido.creadoEn > ultimaCompra) ultimaCompra = pedido.creadoEn;
+    }
+
+    let productoFavorito: ProductoFavorito | null = null;
+    for (const [productoId, datos] of cantidadPorProducto) {
+      if (!productoFavorito || datos.cantidadTotal > productoFavorito.cantidadTotal) {
+        productoFavorito = { productoId, nombre: datos.nombre, cantidadTotal: datos.cantidadTotal };
+      }
+    }
+
+    const resumen: ResumenHistorialCliente = {
+      totalGastado: Math.round(totalGastado * 100) / 100,
+      pedidosTotales: cliente.pedidos.length,
+      pedidosValidos: pedidosValidos.length,
+      ticketPromedio:
+        pedidosValidos.length > 0
+          ? Math.round((totalGastado / pedidosValidos.length) * 100) / 100
+          : 0,
+      productoFavorito,
+      ultimaCompra,
+      // Umbral practico del negocio: 3+ pedidos validos = cliente frecuente.
+      clienteFrecuente: pedidosValidos.length >= 3,
+    };
+
+    return { cliente, resumen };
   }
 
   /**

@@ -1,0 +1,104 @@
+<div class="cabecera">
+  <h2>Reportes</h2>
+</div>
+
+<div class="tabs">
+  <button type="button" [class.activa]="pestana() === 'ganadores'" (click)="cambiarPestana('ganadores')">
+    Productos ganadores
+  </button>
+  <button type="button" [class.activa]="pestana() === 'reposicion'" (click)="cambiarPestana('reposicion')">
+    Reposicion sugerida
+  </button>
+  <button type="button" [class.activa]="pestana() === 'plataforma'" (click)="cambiarPestana('plataforma')">
+    Desempeno por plataforma
+  </button>
+</div>
+
+@if (pestana() === 'ganadores') {
+  <p class="ayuda">Ordenado por ganancia total. Incluye pedidos no cancelados.</p>
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>SKU</th><th>Nombre</th><th>Unidades</th><th>Ingreso</th><th>Ganancia</th>
+        <th>Margen</th><th>Pedidos</th><th>Clientes</th><th>Lives</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of ganadores(); track p.productoId) {
+        <tr>
+          <td>{{ p.sku }}</td>
+          <td>{{ p.nombre }}</td>
+          <td>{{ p.unidadesVendidas }}</td>
+          <td>${{ p.ingresoTotal | number: '1.2-2' }}</td>
+          <td>${{ p.gananciaTotal | number: '1.2-2' }}</td>
+          <td><span class="badge" [class]="p.clasificacion">{{ p.margenPctPromedio * 100 | number: '1.0-0' }}%</span></td>
+          <td>{{ p.pedidosDistintos }}</td>
+          <td>{{ p.clientesDistintos }}</td>
+          <td>{{ p.livesDistintos }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="9">Aun no hay ventas registradas en este rango.</td></tr>
+      }
+    </tbody>
+  </table>
+}
+
+@if (pestana() === 'reposicion') {
+  <p class="ayuda">
+    Productos activos cuyo stock no alcanza para cubrir la venta esperada de los proximos dias,
+    segun su ritmo de venta reciente. Solo se listan los que de verdad necesitan reposicion.
+  </p>
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>SKU</th><th>Nombre</th><th>Stock actual</th><th>Vendido en el periodo</th>
+        <th>Venta diaria promedio</th><th>Unidades sugeridas a reponer</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of reposicion(); track r.productoId) {
+        <tr>
+          <td>{{ r.sku }}</td>
+          <td>{{ r.nombre }}</td>
+          <td>{{ r.stockDisponible }}</td>
+          <td>{{ r.unidadesVendidasPeriodo }}</td>
+          <td>{{ r.ventaDiariaPromedio }}</td>
+          <td><strong>{{ r.unidadesSugeridas }}</strong></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6">Ningun producto necesita reposicion por ahora.</td></tr>
+      }
+    </tbody>
+  </table>
+}
+
+@if (pestana() === 'plataforma') {
+  <p class="ayuda">
+    La conversion (pedidos por live) solo aplica a canales con una plataforma de live equivalente
+    (Live TikTok, Facebook, Instagram). WhatsApp y Otro no tienen lives asociados, por eso se muestran sin ese dato.
+  </p>
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Canal</th><th>Pedidos</th><th>Unidades</th><th>Ventas</th><th>Ganancia</th>
+        <th>Ticket promedio</th><th>Lives realizados</th><th>Pedidos por live</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of plataformas(); track p.canal) {
+        <tr>
+          <td>{{ etiquetaCanal(p.canal) }}</td>
+          <td>{{ p.pedidos }}</td>
+          <td>{{ p.unidadesVendidas }}</td>
+          <td>${{ p.ventasTotales | number: '1.2-2' }}</td>
+          <td>${{ p.gananciaTotal | number: '1.2-2' }}</td>
+          <td>${{ p.ticketPromedio | number: '1.2-2' }}</td>
+          <td>{{ p.livesRealizados ?? '-' }}</td>
+          <td>{{ p.conversionPedidosPorLive ?? '-' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8">Aun no hay ventas registradas.</td></tr>
+      }
+    </tbody>
+  </table>
+}

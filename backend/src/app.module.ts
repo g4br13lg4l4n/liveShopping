@@ -26,6 +26,7 @@ import { ClientesModule } from './clientes/clientes.module.js';
 import { PedidosModule } from './pedidos/pedidos.module.js';
 import { PagosModule } from './pagos/pagos.module.js';
 import { LivesModule } from './lives/lives.module.js';
+import { ReportesModule } from './reportes/reportes.module.js';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { LivesModule } from './lives/lives.module.js';
     PedidosModule,
     PagosModule,
     LivesModule,
+    ReportesModule,
   ],
   controllers: [HealthController],
   providers: [

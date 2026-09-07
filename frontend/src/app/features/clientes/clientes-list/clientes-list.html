@@ -1,0 +1,98 @@
+<div class="cabecera">
+  <h2>Clientes</h2>
+  <input
+    class="buscador"
+    type="text"
+    placeholder="Buscar por nombre o telefono..."
+    [ngModel]="filtro()"
+    (ngModelChange)="buscar($event)"
+  />
+</div>
+
+<div class="layout">
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Nombre</th><th>Telefono</th><th>Zona</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (c of clientes(); track c.id) {
+        <tr [class.seleccionada]="c.id === seleccionadoId()" (click)="seleccionar(c)">
+          <td>{{ c.nombre }}</td>
+          <td>{{ c.telefono || '-' }}</td>
+          <td>{{ c.zona || '-' }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="3">Aun no hay clientes registrados.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  @if (seleccionadoId()) {
+    <aside class="detalle">
+      @if (cargandoHistorial()) {
+        <p>Cargando historial...</p>
+      } @else if (historial(); as h) {
+        <div class="detalle-cabecera">
+          <h3>{{ h.cliente.nombre }}</h3>
+          <button type="button" (click)="cerrarDetalle()">Cerrar</button>
+        </div>
+        <p class="datos">
+          {{ h.cliente.telefono || 'Sin telefono' }}
+          @if (h.cliente.zona) { · {{ h.cliente.zona }} }
+        </p>
+        @if (h.cliente.direccion) {
+          <p class="datos">{{ h.cliente.direccion }}</p>
+        }
+
+        <div class="kpis">
+          <div class="kpi">
+            <span class="valor">${{ h.resumen.totalGastado | number: '1.2-2' }}</span>
+            <span class="etiqueta">Total gastado</span>
+          </div>
+          <div class="kpi">
+            <span class="valor">{{ h.resumen.pedidosValidos }}</span>
+            <span class="etiqueta">Pedidos validos</span>
+          </div>
+          <div class="kpi">
+            <span class="valor">${{ h.resumen.ticketPromedio | number: '1.2-2' }}</span>
+            <span class="etiqueta">Ticket promedio</span>
+          </div>
+          <div class="kpi">
+            <span class="valor">{{ h.resumen.clienteFrecuente ? 'Si' : 'No' }}</span>
+            <span class="etiqueta">Cliente frecuente</span>
+          </div>
+        </div>
+
+        @if (h.resumen.productoFavorito; as fav) {
+          <p class="favorito">
+            Producto favorito: <strong>{{ fav.nombre }}</strong> ({{ fav.cantidadTotal }} unidades)
+          </p>
+        }
+        @if (h.resumen.ultimaCompra) {
+          <p class="favorito">Ultima compra: {{ h.resumen.ultimaCompra | date: 'mediumDate' }}</p>
+        }
+
+        <h4>Pedidos</h4>
+        <table class="tabla-pedidos">
+          <thead>
+            <tr><th>#</th><th>Fecha</th><th>Canal</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+            @for (p of h.cliente.pedidos; track p.id) {
+              <tr>
+                <td>{{ p.numero }}</td>
+                <td>{{ p.creadoEn | date: 'short' }}</td>
+                <td>{{ p.canal }}</td>
+                <td><span class="badge" [class]="p.estado">{{ p.estado }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4">Sin pedidos.</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    </aside>
+  }
+</div>

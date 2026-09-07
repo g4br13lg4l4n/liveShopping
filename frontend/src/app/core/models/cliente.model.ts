@@ -10,3 +10,19 @@ export interface Cliente {
 }
 
 export type CreateClientePayload = Omit<Cliente, 'id' | 'creadoEn'>;
+
+export interface ProductoFavorito {
+  productoId: string;
+  nombre: string;
+  cantidadTotal: number;
+}
+
+export interface ResumenHistorialCliente {
+  totalGastado: number;
+  pedidosTotales: number;
+  pedidosValidos: number;
+  ticketPromedio: number;
+  productoFavorito: ProductoFavorito | null;
+  ultimaCompra: string | null;
+  clienteFrecuente: boolean;
+}
