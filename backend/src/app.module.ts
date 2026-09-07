@@ -14,6 +14,7 @@ import { PedidoItem } from './pedidos/entities/pedido-item.entity.js';
 import { Pago } from './pagos/entities/pago.entity.js';
 import { Live } from './lives/entities/live.entity.js';
 import { Categoria } from './categorias/entities/categoria.entity.js';
+import { EstadoProducto } from './estados-producto/entities/estado-producto.entity.js';
 
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
@@ -24,6 +25,7 @@ import { UsuariosModule } from './usuarios/usuarios.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ProductosModule } from './productos/productos.module.js';
 import { CategoriasModule } from './categorias/categorias.module.js';
+import { EstadosProductoModule } from './estados-producto/estados-producto.module.js';
 import { ClientesModule } from './clientes/clientes.module.js';
 import { PedidosModule } from './pedidos/pedidos.module.js';
 import { PagosModule } from './pagos/pagos.module.js';
@@ -64,7 +66,7 @@ import { ReportesModule } from './reportes/reportes.module.js';
         username: config.getOrThrow<string>('database.user'),
         password: config.getOrThrow<string>('database.password'),
         database: config.getOrThrow<string>('database.name'),
-        entities: [Usuario, Producto, Categoria, Cliente, Pedido, PedidoItem, Pago, Live],
+        entities: [Usuario, Producto, Categoria, EstadoProducto, Cliente, Pedido, PedidoItem, Pago, Live],
         // NUNCA true: el esquema solo cambia mediante migraciones versionadas.
         synchronize: false,
         migrationsRun: false,
@@ -75,6 +77,7 @@ import { ReportesModule } from './reportes/reportes.module.js';
     UsuariosModule,
     AuthModule,
     CategoriasModule,
+    EstadosProductoModule,
     ProductosModule,
     ClientesModule,
     PedidosModule,

@@ -9,7 +9,7 @@ import { Repository, DataSource } from 'typeorm';
 import { Pedido } from './entities/pedido.entity.js';
 import { PedidoItem } from './entities/pedido-item.entity.js';
 import { Producto } from '../productos/entities/producto.entity.js';
-import { EstadoProducto } from '../productos/enums/estado-producto.enum.js';
+import { EstadosProductoService } from '../estados-producto/estados-producto.service.js';
 import { CreatePedidoDto } from './dto/create-pedido.dto.js';
 import { UpdateEstadoPedidoDto } from './dto/update-estado-pedido.dto.js';
 import { UpdateEntregaDto } from './dto/update-entrega.dto.js';
@@ -32,6 +32,7 @@ export class PedidosService {
     @InjectRepository(Pedido) private readonly pedidosRepo: Repository<Pedido>,
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly clientesService: ClientesService,
+    private readonly estadosProductoService: EstadosProductoService,
   ) {}
 
   async listar(filtros?: { estado?: EstadoPedido; liveId?: string; clienteId?: string }) {
@@ -118,6 +119,13 @@ export class PedidosService {
       });
       if (!cliente) throw new NotFoundException('Cliente no encontrado');
 
+      // Catalogo de estados de producto, leido una sola vez fuera del
+      // loop (y SIN bloquear sus filas: son compartidas por muchos
+      // productos, bloquearlas serializaria todas las ventas a la vez).
+      const estados = await this.estadosProductoService.listar();
+      const estadosPorId = new Map(estados.map((e) => [e.id, e]));
+      const estadoAgotado = estados.find((e) => e.esEstadoAgotado) ?? null;
+
       const itemsAGuardar: PedidoItem[] = [];
 
       for (const itemDto of dto.items) {
@@ -132,7 +140,7 @@ export class PedidosService {
         if (!producto) {
           throw new NotFoundException(`Producto ${itemDto.productoId} no encontrado`);
         }
-        if (producto.estado === EstadoProducto.DESCARTADO) {
+        if (estadosPorId.get(producto.estadoId)?.bloqueaVenta) {
           throw new ConflictException(`El producto "${producto.nombre}" ya no esta disponible`);
         }
         if (producto.stockDisponible < itemDto.cantidad) {
@@ -142,7 +150,7 @@ export class PedidosService {
         }
 
         producto.stockDisponible -= itemDto.cantidad;
-        if (producto.stockDisponible === 0) producto.estado = EstadoProducto.AGOTADO;
+        if (producto.stockDisponible === 0 && estadoAgotado) producto.estadoId = estadoAgotado.id;
         await queryRunner.manager.save(Producto, producto);
 
         const item = new PedidoItem();

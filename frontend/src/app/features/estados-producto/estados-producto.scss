@@ -1,0 +1,72 @@
+:host {
+  display: block;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+}
+
+.error {
+  color: var(--bad);
+  margin: 0 0 12px;
+}
+
+.empty {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lista-estados {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fila-estado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fila-estado .nombre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acciones {
+  display: flex;
+  gap: 2px;
+}
+
+.banderas {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bandera {
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 10px;
+}

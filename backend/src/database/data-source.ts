@@ -5,6 +5,7 @@ import { config } from 'dotenv';
 import { Usuario } from '../usuarios/entities/usuario.entity.js';
 import { Producto } from '../productos/entities/producto.entity.js';
 import { Categoria } from '../categorias/entities/categoria.entity.js';
+import { EstadoProducto } from '../estados-producto/entities/estado-producto.entity.js';
 import { Cliente } from '../clientes/entities/cliente.entity.js';
 import { Pedido } from '../pedidos/entities/pedido.entity.js';
 import { PedidoItem } from '../pedidos/entities/pedido-item.entity.js';
@@ -30,7 +31,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  entities: [Usuario, Producto, Categoria, Cliente, Pedido, PedidoItem, Pago, Live],
+  entities: [Usuario, Producto, Categoria, EstadoProducto, Cliente, Pedido, PedidoItem, Pago, Live],
   migrations: ['dist/database/migrations/*.js'],
   synchronize: false,
   logging: process.env.NODE_ENV === 'development',

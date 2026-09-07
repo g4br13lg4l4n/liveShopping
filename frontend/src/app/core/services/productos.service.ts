@@ -8,7 +8,7 @@ export class ProductosService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/productos`;
 
-  listar(filtros?: { estado?: string; categoriaId?: string }) {
+  listar(filtros?: { estadoId?: string; categoriaId?: string; disponibleParaVenta?: boolean }) {
     return this.http.get<Producto[]>(this.baseUrl, { params: { ...filtros } });
   }
 

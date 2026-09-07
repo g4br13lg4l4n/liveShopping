@@ -49,6 +49,11 @@ export const routes: Routes = [
           import('./features/categorias/categorias').then((m) => m.Categorias),
       },
       {
+        path: 'estados-producto',
+        loadComponent: () =>
+          import('./features/estados-producto/estados-producto').then((m) => m.EstadosProducto),
+      },
+      {
         path: 'lives',
         loadComponent: () => import('./features/lives/lives').then((m) => m.Lives),
       },

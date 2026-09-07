@@ -130,12 +130,13 @@ export class ReportesService {
         producto.stock_disponible AS "stockDisponible",
         COALESCE(SUM(item.cantidad), 0) AS "unidadesVendidasPeriodo"
       FROM productos producto
+      JOIN estados_producto estado ON estado.id = producto.estado_id
       LEFT JOIN pedido_items item ON item.producto_id = producto.id
       LEFT JOIN pedidos pedido
         ON pedido.id = item.pedido_id
         AND pedido.estado != 'cancelado'
         AND pedido.creado_en >= $1
-      WHERE producto.estado = 'activo'
+      WHERE estado.disponible_para_venta = true
       GROUP BY producto.id, producto.sku, producto.nombre, producto.stock_disponible
       `,
       [desde],

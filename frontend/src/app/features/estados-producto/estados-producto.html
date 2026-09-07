@@ -1,0 +1,65 @@
+<div class="topbar">
+  <div>
+    <h1>Estados de producto</h1>
+    <div class="sub">Catálogo de estados y su significado en el flujo de ventas</div>
+  </div>
+  <button mat-flat-button color="primary" type="button" (click)="crear()">
+    <svg lucideCirclePlus [size]="16"></svg>
+    Nuevo estado
+  </button>
+</div>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (cargando()) {
+  <p class="empty">Cargando estados...</p>
+} @else if (estados().length === 0) {
+  <mat-card class="empty-card" appearance="outlined">
+    <mat-card-content class="empty">
+      <svg lucideFlag [size]="16"></svg> Aún no hay estados registrados.
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="lista-estados">
+    @for (e of estados(); track e.id) {
+      <mat-card class="estado-card" appearance="outlined">
+        <mat-card-content>
+          <div class="fila-estado">
+            <div class="nombre">
+              <mat-chip class="badge-chip" [class]="e.color" disableRipple>{{ e.nombre }}</mat-chip>
+              @if (!e.activo) {
+                <mat-chip class="badge-chip muted" disableRipple>oculto</mat-chip>
+              }
+            </div>
+            <div class="acciones">
+              <button mat-icon-button type="button" (click)="editar(e)" matTooltip="Editar">
+                <svg lucidePencil [size]="16"></svg>
+              </button>
+              <button mat-icon-button type="button" (click)="eliminar(e)" matTooltip="Eliminar">
+                <svg lucideTrash2 [size]="16"></svg>
+              </button>
+            </div>
+          </div>
+          @if (e.disponibleParaVenta || e.bloqueaVenta || e.esEstadoAgotado || e.predeterminado) {
+            <div class="banderas">
+              @if (e.disponibleParaVenta) {
+                <span class="bandera">Disponible para venta</span>
+              }
+              @if (e.bloqueaVenta) {
+                <span class="bandera">Bloquea venta</span>
+              }
+              @if (e.esEstadoAgotado) {
+                <span class="bandera">Estado de "sin stock"</span>
+              }
+              @if (e.predeterminado) {
+                <span class="bandera">Predeterminado</span>
+              }
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+}

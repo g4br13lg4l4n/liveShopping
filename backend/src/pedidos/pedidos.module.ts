@@ -7,11 +7,13 @@ import { Cliente } from '../clientes/entities/cliente.entity.js';
 import { PedidosService } from './pedidos.service.js';
 import { PedidosController } from './pedidos.controller.js';
 import { ClientesModule } from '../clientes/clientes.module.js';
+import { EstadosProductoModule } from '../estados-producto/estados-producto.module.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Pedido, PedidoItem, Producto, Cliente]),
     ClientesModule,
+    EstadosProductoModule,
   ],
   controllers: [PedidosController],
   providers: [PedidosService],

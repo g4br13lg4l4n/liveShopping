@@ -8,9 +8,9 @@ import { In, Repository } from 'typeorm';
 import { Producto } from './entities/producto.entity.js';
 import { CreateProductoDto } from './dto/create-producto.dto.js';
 import { UpdateProductoDto } from './dto/update-producto.dto.js';
-import { EstadoProducto } from './enums/estado-producto.enum.js';
 import { calcularPrecioSugerido } from './pricing.util.js';
 import { CategoriasService } from '../categorias/categorias.service.js';
+import { EstadosProductoService } from '../estados-producto/estados-producto.service.js';
 
 @Injectable()
 export class ProductosService {
@@ -18,6 +18,7 @@ export class ProductosService {
     @InjectRepository(Producto)
     private readonly productosRepo: Repository<Producto>,
     private readonly categoriasService: CategoriasService,
+    private readonly estadosProductoService: EstadosProductoService,
   ) {}
 
   private calcularSugerido(datos: {
@@ -32,7 +33,11 @@ export class ProductosService {
     return calcularPrecioSugerido(datos, datos.margenObjetivoPct);
   }
 
-  async listar(filtros?: { estado?: EstadoProducto; categoriaId?: string }) {
+  async listar(filtros?: {
+    estadoId?: string;
+    categoriaId?: string;
+    disponibleParaVenta?: boolean;
+  }) {
     // Filtrar por una categoria raiz tambien incluye sus subcategorias, para
     // que el filtro sea util de verdad (ver CategoriasService.idsParaFiltro).
     const categoriaIds = filtros?.categoriaId
@@ -41,10 +46,13 @@ export class ProductosService {
 
     return this.productosRepo.find({
       where: {
-        ...(filtros?.estado ? { estado: filtros.estado } : {}),
+        ...(filtros?.estadoId ? { estadoId: filtros.estadoId } : {}),
         ...(categoriaIds ? { categoriaId: In(categoriaIds) } : {}),
+        // El armador de pedidos solo quiere productos vendibles, sin
+        // conocer que estado especifico del catalogo significa eso.
+        ...(filtros?.disponibleParaVenta ? { estado: { disponibleParaVenta: true } } : {}),
       },
-      relations: { categoria: true },
+      relations: { categoria: true, estado: true },
       order: { creadoEn: 'DESC' },
     });
   }
@@ -52,7 +60,7 @@ export class ProductosService {
   async obtenerPorId(id: string): Promise<Producto> {
     const producto = await this.productosRepo.findOne({
       where: { id },
-      relations: { categoria: true },
+      relations: { categoria: true, estado: true },
     });
     if (!producto) throw new NotFoundException('Producto no encontrado');
     return producto;
@@ -74,6 +82,12 @@ export class ProductosService {
       await this.categoriasService.obtenerPorId(dto.categoriaId);
     }
 
+    // Si no se indica estado, se usa el marcado como predeterminado en el
+    // catalogo (antes: EstadoProducto.PRUEBA a secas).
+    const estadoId = dto.estadoId
+      ? (await this.estadosProductoService.obtenerPorId(dto.estadoId)).id
+      : (await this.estadosProductoService.obtenerPredeterminado()).id;
+
     const empaque = dto.empaque ?? 0;
     const envio = dto.envio ?? 0;
     const comisionPct = dto.comisionPct ?? 0;
@@ -93,6 +107,7 @@ export class ProductosService {
 
     const producto = this.productosRepo.create({
       ...dto,
+      estadoId,
       empaque: String(empaque),
       envio: String(envio),
       comisionPct: String(comisionPct),
@@ -101,7 +116,6 @@ export class ProductosService {
       margenObjetivoPct: String(margenObjetivoPct),
       costoUnitario: String(dto.costoUnitario),
       precioSugerido: precioSugerido !== null ? String(precioSugerido) : null,
-      estado: dto.estado ?? EstadoProducto.PRUEBA,
     });
 
     return this.productosRepo.save(producto);
@@ -119,6 +133,10 @@ export class ProductosService {
 
     if (dto.categoriaId && dto.categoriaId !== producto.categoriaId) {
       await this.categoriasService.obtenerPorId(dto.categoriaId);
+    }
+
+    if (dto.estadoId && dto.estadoId !== producto.estadoId) {
+      await this.estadosProductoService.obtenerPorId(dto.estadoId);
     }
 
     const costoUnitario = dto.costoUnitario ?? Number(producto.costoUnitario);
@@ -163,7 +181,7 @@ export class ProductosService {
 
     if (producto.items && producto.items.length > 0) {
       throw new ConflictException(
-        'Este producto ya tiene pedidos asociados; marcalo como "descartado" en vez de borrarlo, para no perder el historial de ventas.',
+        'Este producto ya tiene pedidos asociados; cambia su estado a uno que lo marque como no disponible en vez de borrarlo, para no perder el historial de ventas.',
       );
     }
 

@@ -12,7 +12,6 @@ import {
 import { ProductosService } from './productos.service.js';
 import { CreateProductoDto } from './dto/create-producto.dto.js';
 import { UpdateProductoDto } from './dto/update-producto.dto.js';
-import { EstadoProducto } from './enums/estado-producto.enum.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { Rol } from '../common/enums/rol.enum.js';
 
@@ -22,10 +21,17 @@ export class ProductosController {
 
   @Get()
   listar(
-    @Query('estado') estado?: EstadoProducto,
+    @Query('estadoId') estadoId?: string,
     @Query('categoriaId') categoriaId?: string,
+    // 'true' filtra solo productos cuyo estado tiene disponibleParaVenta
+    // (lo usa el armador de pedidos, ver PedidosRegistro).
+    @Query('disponibleParaVenta') disponibleParaVenta?: string,
   ) {
-    return this.productosService.listar({ estado, categoriaId });
+    return this.productosService.listar({
+      estadoId,
+      categoriaId,
+      disponibleParaVenta: disponibleParaVenta === 'true' ? true : undefined,
+    });
   }
 
   @Get(':id')

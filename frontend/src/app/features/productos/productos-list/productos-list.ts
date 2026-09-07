@@ -1,6 +1,6 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { LucideCirclePlus, LucideX } from '@lucide/angular';
+import { LucideCirclePlus, LucidePencil, LucideX } from '@lucide/angular';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,10 +9,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ProductosService } from '../../../core/services/productos.service';
 import { CategoriasService } from '../../../core/services/categorias.service';
+import { EstadosProductoService } from '../../../core/services/estados-producto.service';
 import type { Producto } from '../../../core/models/producto.model';
 import type { Categoria } from '../../../core/models/categoria.model';
+import type { EstadoProducto } from '../../../core/models/estado-producto.model';
 import { calcularPrecioSugerido, calcularMargen, clasificarMargen, ETIQUETAS_MARGEN } from '../../../shared/pricing.util';
 
 /** Categoria u subcategoria "aplanada" para pintar un solo <mat-select>, con
@@ -34,6 +37,19 @@ function aplanarCategorias(categorias: Categoria[]): CategoriaOpcion[] {
   return opciones;
 }
 
+const VALORES_INICIALES_FORM = {
+  categoriaId: '',
+  estadoId: '',
+  costoUnitario: 0,
+  empaque: 0,
+  envio: 0,
+  comisionPct: 0,
+  descuentoEsperadoPct: 0,
+  mermaPct: 0,
+  margenObjetivoPct: 0.5,
+  stockDisponible: 0,
+};
+
 @Component({
   selector: 'app-productos-list',
   standalone: true,
@@ -41,6 +57,7 @@ function aplanarCategorias(categorias: Categoria[]): CategoriaOpcion[] {
     ReactiveFormsModule,
     DecimalPipe,
     LucideCirclePlus,
+    LucidePencil,
     LucideX,
     MatCardModule,
     MatFormFieldModule,
@@ -49,6 +66,7 @@ function aplanarCategorias(categorias: Categoria[]): CategoriaOpcion[] {
     MatButtonModule,
     MatTableModule,
     MatChipsModule,
+    MatTooltipModule,
   ],
   templateUrl: './productos-list.html',
   styleUrl: './productos-list.scss',
@@ -56,12 +74,15 @@ function aplanarCategorias(categorias: Categoria[]): CategoriaOpcion[] {
 export class ProductosList {
   private readonly productosService = inject(ProductosService);
   private readonly categoriasService = inject(CategoriasService);
+  private readonly estadosProductoService = inject(EstadosProductoService);
   private readonly fb = inject(FormBuilder);
 
   readonly productos = signal<Producto[]>([]);
   readonly categorias = signal<Categoria[]>([]);
   readonly categoriaOpciones = computed(() => aplanarCategorias(this.categorias()));
+  readonly estados = signal<EstadoProducto[]>([]);
   readonly mostrarForm = signal(false);
+  readonly editandoId = signal<string | null>(null);
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -69,12 +90,13 @@ export class ProductosList {
   // raiz tambien incluye sus subcategorias (lo resuelve el backend).
   readonly filtroCategoriaId = signal<string | null>(null);
 
-  readonly displayedColumns = ['sku', 'nombre', 'categoria', 'precio', 'stock', 'estado'];
+  readonly displayedColumns = ['sku', 'nombre', 'categoria', 'precio', 'stock', 'estado', 'acciones'];
 
   readonly form = this.fb.nonNullable.group({
     sku: ['', Validators.required],
     nombre: ['', Validators.required],
     categoriaId: [''],
+    estadoId: [''],
     temporada: [''],
     costoUnitario: [0, [Validators.required, Validators.min(0)]],
     empaque: [0, Validators.min(0)],
@@ -117,6 +139,7 @@ export class ProductosList {
   constructor() {
     this.cargar();
     this.cargarCategorias();
+    this.cargarEstados();
   }
 
   cargar() {
@@ -130,20 +153,47 @@ export class ProductosList {
     this.categoriasService.listarArbol().subscribe((categorias) => this.categorias.set(categorias));
   }
 
+  cargarEstados() {
+    this.estadosProductoService.listar().subscribe((estados) => this.estados.set(estados));
+  }
+
   filtrarPorCategoria(categoriaId: string | null) {
     this.filtroCategoriaId.set(categoriaId);
     this.cargar();
   }
 
   toggleForm() {
-    this.mostrarForm.update((v) => !v);
+    if (this.mostrarForm()) {
+      this.mostrarForm.set(false);
+      this.editandoId.set(null);
+      return;
+    }
+    this.editandoId.set(null);
+    this.form.reset(VALORES_INICIALES_FORM);
     this.error.set(null);
+    this.mostrarForm.set(true);
   }
 
-  estadoChipClass(estado: string): string {
-    if (estado === 'activo') return 'good';
-    if (estado === 'agotado') return 'bad';
-    return 'muted';
+  editar(producto: Producto) {
+    this.editandoId.set(producto.id);
+    this.form.reset({
+      sku: producto.sku,
+      nombre: producto.nombre,
+      categoriaId: producto.categoriaId ?? '',
+      estadoId: producto.estadoId,
+      temporada: producto.temporada ?? '',
+      costoUnitario: Number(producto.costoUnitario),
+      empaque: Number(producto.empaque),
+      envio: Number(producto.envio),
+      comisionPct: Number(producto.comisionPct),
+      descuentoEsperadoPct: Number(producto.descuentoEsperadoPct),
+      mermaPct: Number(producto.mermaPct),
+      margenObjetivoPct: Number(producto.margenObjetivoPct),
+      stockDisponible: producto.stockDisponible,
+      proveedor: producto.proveedor ?? '',
+    });
+    this.error.set(null);
+    this.mostrarForm.set(true);
   }
 
   guardar() {
@@ -158,6 +208,7 @@ export class ProductosList {
     const payload = {
       ...v,
       categoriaId: v.categoriaId || undefined,
+      estadoId: v.estadoId || undefined,
       // El backend guarda estos campos como numeric (llegan/salen como string).
       costoUnitario: String(v.costoUnitario),
       empaque: String(v.empaque),
@@ -168,11 +219,17 @@ export class ProductosList {
       margenObjetivoPct: String(v.margenObjetivoPct),
     };
 
-    this.productosService.crear(payload).subscribe({
+    const editandoId = this.editandoId();
+    const peticion = editandoId
+      ? this.productosService.actualizar(editandoId, payload)
+      : this.productosService.crear(payload);
+
+    peticion.subscribe({
       next: () => {
         this.guardando.set(false);
         this.mostrarForm.set(false);
-        this.form.reset({ categoriaId: '', costoUnitario: 0, empaque: 0, envio: 0, comisionPct: 0, descuentoEsperadoPct: 0, mermaPct: 0, margenObjetivoPct: 0.5, stockDisponible: 0 });
+        this.editandoId.set(null);
+        this.form.reset(VALORES_INICIALES_FORM);
         this.cargar();
       },
       error: (err) => {

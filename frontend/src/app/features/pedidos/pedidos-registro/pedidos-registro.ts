@@ -77,7 +77,7 @@ export class PedidosRegistro {
   precioUnitario = 0;
 
   constructor() {
-    this.productosService.listar({ estado: 'activo' }).subscribe((p) => this.productos.set(p));
+    this.productosService.listar({ disponibleParaVenta: true }).subscribe((p) => this.productos.set(p));
 
     this.busquedaCliente$
       .pipe(

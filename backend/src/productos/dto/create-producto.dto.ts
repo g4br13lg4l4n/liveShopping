@@ -3,14 +3,12 @@ import {
   IsOptional,
   IsNumber,
   IsInt,
-  IsEnum,
   IsUUID,
   Min,
   Max,
   MaxLength,
   IsUrl,
 } from 'class-validator';
-import { EstadoProducto } from '../enums/estado-producto.enum.js';
 
 export class CreateProductoDto {
   @IsString()
@@ -84,7 +82,9 @@ export class CreateProductoDto {
   @MaxLength(500)
   fotoUrl?: string;
 
+  // Referencia al catalogo de estados (modulo `estados-producto`). Si se
+  // omite, ProductosService usa el estado marcado como predeterminado.
   @IsOptional()
-  @IsEnum(EstadoProducto)
-  estado?: EstadoProducto;
+  @IsUUID()
+  estadoId?: string;
 }

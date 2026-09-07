@@ -1,8 +1,8 @@
 import { Entity, Column, Index, OneToMany, ManyToOne, JoinColumn } from 'typeorm';
 import { BaseEntity } from '../../common/entities/base.entity.js';
-import { EstadoProducto } from '../enums/estado-producto.enum.js';
 import type { PedidoItem } from '../../pedidos/entities/pedido-item.entity.js';
 import type { Categoria } from '../../categorias/entities/categoria.entity.js';
+import type { EstadoProducto } from '../../estados-producto/entities/estado-producto.entity.js';
 
 @Entity('productos')
 export class Producto extends BaseEntity {
@@ -68,8 +68,18 @@ export class Producto extends BaseEntity {
   @Column({ name: 'foto_url', type: 'varchar', length: 500, nullable: true })
   fotoUrl!: string | null;
 
-  @Column({ type: 'enum', enum: EstadoProducto, default: EstadoProducto.PRUEBA })
+  // Catalogo de estados de producto (modulo `estados-producto`), en vez de
+  // un enum fijo: permite crear/renombrar estados propios. Las banderas de
+  // negocio (disponibleParaVenta, bloqueaVenta, esEstadoAgotado,
+  // predeterminado) viven en EstadoProducto, no aqui.
+  @ManyToOne('EstadoProducto', (estado: EstadoProducto) => estado.productos, {
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'estado_id' })
   estado!: EstadoProducto;
+
+  @Column({ name: 'estado_id', type: 'uuid' })
+  estadoId!: string;
 
   @OneToMany('PedidoItem', (item: PedidoItem) => item.producto)
   items!: PedidoItem[];
