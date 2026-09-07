@@ -11,7 +11,6 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import {
   LucideLayoutDashboard,
-  LucideCirclePlus,
   LucideClipboardList,
   LucideWallet,
   LucideTruck,
@@ -42,7 +41,6 @@ import { ThemeService } from '../../core/services/theme.service';
     MatSlideToggleModule,
     MatTooltipModule,
     LucideLayoutDashboard,
-    LucideCirclePlus,
     LucideClipboardList,
     LucideWallet,
     LucideTruck,

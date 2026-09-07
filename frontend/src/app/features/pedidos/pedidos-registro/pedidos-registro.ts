@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LucideCirclePlus, LucideTrash, LucideCheck } from '@lucide/angular';
@@ -15,7 +15,7 @@ import { ProductosService } from '../../../core/services/productos.service';
 import { PedidosService } from '../../../core/services/pedidos.service';
 import type { Cliente } from '../../../core/models/cliente.model';
 import type { Producto } from '../../../core/models/producto.model';
-import type { CanalVenta, CreatePedidoItemPayload } from '../../../core/models/pedido.model';
+import type { CanalVenta, CreatePedidoItemPayload, Pedido } from '../../../core/models/pedido.model';
 
 interface ItemCarrito extends CreatePedidoItemPayload {
   nombreProducto: string;
@@ -42,6 +42,9 @@ interface ItemCarrito extends CreatePedidoItemPayload {
   styleUrl: './pedidos-registro.scss',
 })
 export class PedidosRegistro {
+  /** Emite el pedido recien creado, para que la vista contenedora refresque su lista. */
+  @Output() readonly pedidoCreado = new EventEmitter<Pedido>();
+
   private readonly clientesService = inject(ClientesService);
   private readonly productosService = inject(ProductosService);
   private readonly pedidosService = inject(PedidosService);
@@ -174,6 +177,7 @@ export class PedidosRegistro {
         next: (pedido) => {
           this.enviando.set(false);
           this.mensaje.set(`Pedido #${pedido.numero} registrado correctamente.`);
+          this.pedidoCreado.emit(pedido);
           this.items.set([]);
           this.clienteId = null;
           this.clienteNombre = '';

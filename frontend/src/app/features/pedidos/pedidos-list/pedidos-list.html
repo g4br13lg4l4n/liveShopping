@@ -3,11 +3,19 @@
     <h1>Pedidos</h1>
     <div class="sub">Historial completo y cambios de estado</div>
   </div>
-  <a mat-flat-button color="primary" routerLink="/pedidos/nuevo">
-    <svg lucideCirclePlus [size]="16"></svg>
-    Nuevo pedido
-  </a>
+  <button mat-flat-button color="primary" type="button" (click)="toggleForm()">
+    @if (mostrarForm()) {
+      <svg lucideX [size]="16"></svg>
+    } @else {
+      <svg lucideCirclePlus [size]="16"></svg>
+    }
+    {{ mostrarForm() ? 'Cancelar' : 'Nuevo pedido' }}
+  </button>
 </div>
+
+@if (mostrarForm()) {
+  <app-pedidos-registro (pedidoCreado)="onPedidoCreado()"></app-pedidos-registro>
+}
 
 <div class="filters-bar">
   <mat-form-field appearance="outline" class="campo-busqueda">

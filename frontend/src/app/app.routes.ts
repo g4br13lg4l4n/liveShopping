@@ -22,13 +22,6 @@ export const routes: Routes = [
           import('./features/pedidos/pedidos-list/pedidos-list').then((m) => m.PedidosList),
       },
       {
-        path: 'pedidos/nuevo',
-        loadComponent: () =>
-          import('./features/pedidos/pedidos-registro/pedidos-registro').then(
-            (m) => m.PedidosRegistro,
-          ),
-      },
-      {
         path: 'pagos',
         loadComponent: () => import('./features/pagos/pagos').then((m) => m.Pagos),
       },

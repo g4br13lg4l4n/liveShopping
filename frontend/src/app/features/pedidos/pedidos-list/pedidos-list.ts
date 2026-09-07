@@ -1,17 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+
 import {
   LucideSearch,
   LucideTriangleAlert,
   LucideCirclePlus,
+  LucideX,
 } from '@lucide/angular';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { PedidosService } from '../../../core/services/pedidos.service';
+import { PedidosRegistro } from '../pedidos-registro/pedidos-registro';
 import type { EstadoPedido, Pedido } from '../../../core/models/pedido.model';
 import {
   ETIQUETAS_CANAL,
@@ -29,14 +31,15 @@ import {
     FormsModule,
     CurrencyPipe,
     DatePipe,
-    RouterLink,
     LucideSearch,
     LucideTriangleAlert,
     LucideCirclePlus,
+    LucideX,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
+    PedidosRegistro,
   ],
   templateUrl: './pedidos-list.html',
   styleUrl: './pedidos-list.scss',
@@ -46,6 +49,7 @@ export class PedidosList {
 
   readonly pedidos = signal<Pedido[]>([]);
   readonly cargando = signal(true);
+  readonly mostrarForm = signal(false);
   readonly filtroTexto = signal('');
   readonly filtroEstado = signal<EstadoPedido | ''>('');
   readonly cambiandoId = signal<string | null>(null);
@@ -72,6 +76,16 @@ export class PedidosList {
   });
 
   constructor() {
+    this.cargar();
+  }
+
+  toggleForm() {
+    this.mostrarForm.update((v) => !v);
+  }
+
+  onPedidoCreado() {
+    // El formulario se deja abierto: durante un live se registran varios
+    // pedidos seguidos. Solo se refresca la lista para reflejar el nuevo.
     this.cargar();
   }
 
