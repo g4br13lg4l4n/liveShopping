@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ClientesService, type HistorialCliente } from '../../../core/services/clientes.service';
 import type { Cliente } from '../../../core/models/cliente.model';
@@ -6,7 +7,7 @@ import type { Cliente } from '../../../core/models/cliente.model';
 @Component({
   selector: 'app-clientes-list',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DecimalPipe, DatePipe],
   templateUrl: './clientes-list.html',
   styleUrl: './clientes-list.scss',
 })

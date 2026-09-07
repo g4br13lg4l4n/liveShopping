@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { ReportesService } from '../../core/services/reportes.service';
 import type { ProductoGanador, ReposicionSugerida, DesempenoPlataforma } from '../../core/models/reporte.model';
 
@@ -15,7 +16,7 @@ const ETIQUETAS_CANAL: Record<string, string> = {
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [],
+  imports: [DecimalPipe],
   templateUrl: './reportes.html',
   styleUrl: './reportes.scss',
 })

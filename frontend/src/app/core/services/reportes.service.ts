@@ -32,10 +32,10 @@ export class ReportesService {
   }
 
   /** HttpClient no acepta undefined en params: se filtran antes de enviar. */
-  private limpiar(obj?: Record<string, unknown>): Record<string, string> {
+  private limpiar<T extends object>(obj?: T): Record<string, string> {
     if (!obj) return {};
     const limpio: Record<string, string> = {};
-    for (const [k, v] of Object.entries(obj)) {
+    for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
       if (v !== undefined && v !== null && v !== '') limpio[k] = String(v);
     }
     return limpio;

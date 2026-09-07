@@ -1,4 +1,5 @@
 import { Component, inject, signal, computed } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ProductosService } from '../../../core/services/productos.service';
 import type { Producto } from '../../../core/models/producto.model';
@@ -7,7 +8,7 @@ import { calcularPrecioSugerido, calcularMargen, clasificarMargen, ETIQUETAS_MAR
 @Component({
   selector: 'app-productos-list',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DecimalPipe],
   templateUrl: './productos-list.html',
   styleUrl: './productos-list.scss',
 })
@@ -84,7 +85,20 @@ export class ProductosList {
     this.guardando.set(true);
     this.error.set(null);
 
-    this.productosService.crear(this.form.getRawValue()).subscribe({
+    const v = this.form.getRawValue();
+    const payload = {
+      ...v,
+      // El backend guarda estos campos como numeric (llegan/salen como string).
+      costoUnitario: String(v.costoUnitario),
+      empaque: String(v.empaque),
+      envio: String(v.envio),
+      comisionPct: String(v.comisionPct),
+      descuentoEsperadoPct: String(v.descuentoEsperadoPct),
+      mermaPct: String(v.mermaPct),
+      margenObjetivoPct: String(v.margenObjetivoPct),
+    };
+
+    this.productosService.crear(payload).subscribe({
       next: () => {
         this.guardando.set(false);
         this.mostrarForm.set(false);
