@@ -67,7 +67,9 @@ export class PagosService {
       throw new BadRequestException('Este pedido ya esta pagado por completo');
     }
 
-    const pago = this.pagosRepo.create({ ...dto, pedidoId });
+    // El campo es numeric en la base (llega/sale como string); el DTO lo
+    // valida como number para que class-validator pueda aplicar @IsNumber/@Min.
+    const pago = this.pagosRepo.create({ ...dto, monto: String(dto.monto), pedidoId });
     return this.pagosRepo.save(pago);
   }
 

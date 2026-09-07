@@ -33,24 +33,40 @@ import { ReportesModule } from './reportes/reportes.module.js';
     ConfigModule.forRoot({
       isGlobal: true,
       load: [configuration],
-      validationSchema,
-      validationOptions: { abortEarly: false, allowUnknown: true },
+      // @nestjs/config >=11 tipa `validationSchema` contra el spec Standard
+      // Schema (Zod, Arktype, etc.), no contra Joi. Para seguir usando Joi
+      // (que sigue siendo la libreria mas madura para esto) se valida a
+      // mano con la funcion `validate`, que Nest soporta para cualquier
+      // libreria de validacion.
+      validate: (config: Record<string, unknown>) => {
+        const { error, value } = validationSchema.validate(config, {
+          abortEarly: false,
+          allowUnknown: true,
+        });
+        if (error) {
+          throw new Error(`Configuracion invalida: ${error.message}`);
+        }
+        return value;
+      },
     }),
 
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         type: 'postgres' as const,
-        host: config.getOrThrow('database.host'),
-        port: config.getOrThrow('database.port'),
-        username: config.getOrThrow('database.user'),
-        password: config.getOrThrow('database.password'),
-        database: config.getOrThrow('database.name'),
+        // Generico explicito: sin el, TS infiere el tipo de retorno contra
+        // TODO el union de DataSourceOptions (postgres/sqlite/mongo/...) y
+        // termina aceptando tipos de otros drivers (ej. Buffer para sqlite).
+        host: config.getOrThrow<string>('database.host'),
+        port: config.getOrThrow<number>('database.port'),
+        username: config.getOrThrow<string>('database.user'),
+        password: config.getOrThrow<string>('database.password'),
+        database: config.getOrThrow<string>('database.name'),
         entities: [Usuario, Producto, Cliente, Pedido, PedidoItem, Pago, Live],
         // NUNCA true: el esquema solo cambia mediante migraciones versionadas.
         synchronize: false,
         migrationsRun: false,
-        logging: config.get('nodeEnv') === 'development',
+        logging: config.get<string>('nodeEnv') === 'development',
       }),
     }),
 

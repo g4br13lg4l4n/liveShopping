@@ -91,3 +91,11 @@ export function clasificarMargen(margenPct: number): NivelMargen {
   if (margenPct <= 0.6) return 'optimo';
   return 'excelente';
 }
+
+/** Etiquetas legibles para cada nivel, usadas en reportes y en el catalogo. */
+export const ETIQUETAS_MARGEN: Record<NivelMargen, string> = {
+  bajo_minimo: 'Bajo el minimo (evitar)',
+  aceptable: 'Aceptable (solo como gancho)',
+  optimo: 'Optimo para impulso',
+  excelente: 'Excelente',
+};

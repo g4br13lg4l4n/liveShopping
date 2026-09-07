@@ -8,7 +8,10 @@ WORKDIR /app
 RUN apk add --no-cache python3 make g++
 
 COPY package*.json ./
-RUN npm install --no-audit --no-fund
+# --legacy-peer-deps: mismo bug de npm (arborist "Cannot read properties of
+# null (reading 'edgesOut')") que en el frontend al resolver el arbol de
+# dependencias sin exactitud total con el lockfile. Ver frontend/Dockerfile.
+RUN npm install --no-audit --no-fund --legacy-peer-deps
 
 COPY tsconfig*.json nest-cli.json ./
 COPY src ./src
