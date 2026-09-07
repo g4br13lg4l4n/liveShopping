@@ -7,6 +7,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatTimepickerModule } from '@angular/material/timepicker';
 import { LivesService } from '../../core/services/lives.service';
 import type { Live, PlataformaLive } from '../../core/models/live.model';
 
@@ -16,6 +18,16 @@ const ETIQUETAS_PLATAFORMA: Record<PlataformaLive, string> = {
   instagram: 'Instagram',
   otro: 'Otro',
 };
+
+/** Redondea la hora actual al siguiente múltiplo de 15 minutos, para que el
+ * timepicker abra con una sugerencia razonable en vez de una hora exacta al
+ * segundo. */
+function horaSugerida(): Date {
+  const ahora = new Date();
+  const minutos = Math.ceil(ahora.getMinutes() / 15) * 15;
+  ahora.setMinutes(minutos, 0, 0);
+  return ahora;
+}
 
 @Component({
   selector: 'app-lives',
@@ -32,6 +44,8 @@ const ETIQUETAS_PLATAFORMA: Record<PlataformaLive, string> = {
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
+    MatDatepickerModule,
+    MatTimepickerModule,
   ],
   templateUrl: './lives.html',
   styleUrl: './lives.scss',
@@ -50,7 +64,11 @@ export class Lives {
   readonly ETIQUETAS_PLATAFORMA = ETIQUETAS_PLATAFORMA;
   readonly plataformas = Object.keys(ETIQUETAS_PLATAFORMA) as PlataformaLive[];
 
-  fecha = new Date().toISOString().slice(0, 16);
+  // Fecha y hora se capturan por separado (mat-datepicker + mat-timepicker,
+  // dos componentes visuales de calendario/reloj) y se combinan en un solo
+  // Date al guardar.
+  fechaSeleccionada: Date | null = new Date();
+  horaSeleccionada: Date | null = horaSugerida();
   plataforma: PlataformaLive = 'tiktok';
 
   constructor() {
@@ -69,10 +87,19 @@ export class Lives {
   }
 
   crearLive() {
-    if (!this.fecha) return;
+    if (!this.fechaSeleccionada || !this.horaSeleccionada) return;
+
+    const fechaHora = new Date(this.fechaSeleccionada);
+    fechaHora.setHours(
+      this.horaSeleccionada.getHours(),
+      this.horaSeleccionada.getMinutes(),
+      0,
+      0,
+    );
+
     this.guardando.set(true);
     this.livesService
-      .crear({ fecha: new Date(this.fecha).toISOString(), plataforma: this.plataforma })
+      .crear({ fecha: fechaHora.toISOString(), plataforma: this.plataforma })
       .subscribe({
         next: () => {
           this.guardando.set(false);
