@@ -19,6 +19,9 @@ config();
  * mismas opciones leidas via ConfigService; se mantienen separadas porque
  * el CLI no tiene el contenedor de dependencias de Nest disponible.
  */
+// Un unico export: el CLI de TypeORM (`loadDataSource`) escanea el modulo
+// compilado buscando instancias de DataSource y falla si encuentra mas de
+// una — aunque sean la misma instancia bajo `default` y un nombre propio.
 export const AppDataSource = new DataSource({
   type: 'postgres',
   host: process.env.DB_HOST,
@@ -31,5 +34,3 @@ export const AppDataSource = new DataSource({
   synchronize: false,
   logging: process.env.NODE_ENV === 'development',
 });
-
-export default AppDataSource;
