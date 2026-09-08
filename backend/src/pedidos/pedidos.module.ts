@@ -13,6 +13,11 @@ import { PedidosController } from './pedidos.controller.js';
 import { ClientesModule } from '../clientes/clientes.module.js';
 import { EstadosProductoModule } from '../estados-producto/estados-producto.module.js';
 import { DireccionesModule } from '../direcciones/direcciones.module.js';
+// PagosModule no depende de PedidosModule (inyecta el repositorio de
+// Pedido directamente, ver pagos.module.ts), asi que importarlo aqui no
+// crea un ciclo: se usa para validar que un pedido este realmente
+// cubierto antes de dejarlo pasar a "pagado" a mano.
+import { PagosModule } from '../pagos/pagos.module.js';
 
 @Module({
   imports: [
@@ -20,6 +25,7 @@ import { DireccionesModule } from '../direcciones/direcciones.module.js';
     ClientesModule,
     EstadosProductoModule,
     DireccionesModule,
+    PagosModule,
   ],
   controllers: [PedidosController],
   providers: [PedidosService],

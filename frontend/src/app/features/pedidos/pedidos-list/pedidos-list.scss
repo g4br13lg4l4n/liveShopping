@@ -38,3 +38,9 @@ app-pedidos-registro {
 .danger {
   color: var(--bad);
 }
+
+.error-estado {
+  flex-basis: 100%;
+  font-size: 11px;
+  color: var(--bad);
+}

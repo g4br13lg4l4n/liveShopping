@@ -21,6 +21,8 @@ import { DireccionesService } from '../direcciones/direcciones.service.js';
 import { calcularMargen } from '../productos/pricing.util.js';
 import { Live } from '../lives/entities/live.entity.js';
 import { EstadoLive } from '../lives/enums/estado-live.enum.js';
+import { PagosService } from '../pagos/pagos.service.js';
+import { EstadoPago } from '../pagos/enums/estado-pago.enum.js';
 
 export interface ResumenFinancieroPedido {
   totalVendido: number;
@@ -49,6 +51,7 @@ export class PedidosService {
     // comentario en pedidos.module.ts): solo se usa para saber cual live
     // esta en_vivo ahora mismo y asignarselo al pedido nuevo.
     @InjectRepository(Live) private readonly livesRepo: Repository<Live>,
+    private readonly pagosService: PagosService,
   ) {}
 
   async listar(filtros?: { estado?: EstadoPedido; liveId?: string; clienteId?: string }) {
@@ -298,6 +301,22 @@ export class PedidosService {
         throw new BadRequestException(
           `No se puede pasar de "${pedido.estado}" a "${dto.estado}". Transiciones validas desde aqui: ${permitidas.join(', ') || 'ninguna (estado final)'}`,
         );
+      }
+
+      // "Pagado" a mano solo se permite si el pedido ya esta cubierto por
+      // completo segun los abonos reales (Pagos): si no, el Estado del
+      // pedido y el estado de Pago quedarian contradiciendose (uno dice
+      // pagado, el otro pendiente). El camino normal para llegar aqui es
+      // registrar el abono en Pagos, que ya avanza el estado solo; esto
+      // solo cubre el caso de un pedido que se pago de una vez sin pasar
+      // por Confirmado.
+      if (dto.estado === EstadoPedido.PAGADO) {
+        const resumenPago = await this.pagosService.resumen(id);
+        if (resumenPago.estado !== EstadoPago.PAGADO) {
+          throw new BadRequestException(
+            `Este pedido aun no esta cubierto por completo (falta $${resumenPago.saldoPendiente.toFixed(2)}). Registra el abono en Pagos: el estado avanza a "pagado" solo cuando quede cubierto.`,
+          );
+        }
       }
 
       if (dto.estado === EstadoPedido.CANCELADO) {

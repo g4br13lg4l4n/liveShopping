@@ -92,6 +92,9 @@
                   </mat-select>
                 </mat-form-field>
               }
+              @if (errorEstadoId() === p.id && errorEstadoMsg()) {
+                <div class="error-estado">{{ errorEstadoMsg() }}</div>
+              }
             </div>
           </td>
         </tr>

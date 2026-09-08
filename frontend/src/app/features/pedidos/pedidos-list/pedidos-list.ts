@@ -53,6 +53,8 @@ export class PedidosList {
   readonly filtroTexto = signal('');
   readonly filtroEstado = signal<EstadoPedido | ''>('');
   readonly cambiandoId = signal<string | null>(null);
+  readonly errorEstadoId = signal<string | null>(null);
+  readonly errorEstadoMsg = signal<string | null>(null);
 
   readonly ETIQUETAS_ESTADO = ETIQUETAS_ESTADO;
   readonly ETIQUETAS_CANAL = ETIQUETAS_CANAL;
@@ -107,12 +109,18 @@ export class PedidosList {
   cambiarEstado(pedido: Pedido, nuevoEstado: string) {
     if (!nuevoEstado) return;
     this.cambiandoId.set(pedido.id);
+    this.errorEstadoId.set(null);
+    this.errorEstadoMsg.set(null);
     this.pedidosService.cambiarEstado(pedido.id, nuevoEstado as EstadoPedido).subscribe({
       next: (actualizado) => {
         this.pedidos.update((lista) => lista.map((p) => (p.id === actualizado.id ? actualizado : p)));
         this.cambiandoId.set(null);
       },
-      error: () => this.cambiandoId.set(null),
+      error: (err) => {
+        this.cambiandoId.set(null);
+        this.errorEstadoId.set(pedido.id);
+        this.errorEstadoMsg.set(err?.error?.message ?? 'No se pudo cambiar el estado');
+      },
     });
   }
 
