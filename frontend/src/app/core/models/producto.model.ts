@@ -1,5 +1,6 @@
 import type { Categoria } from './categoria.model';
 import type { EstadoProducto } from './estado-producto.model';
+import type { Proveedor } from './proveedor.model';
 
 export interface Producto {
   id: string;
@@ -17,7 +18,8 @@ export interface Producto {
   margenObjetivoPct: string;
   precioSugerido: string | null;
   stockDisponible: number;
-  proveedor: string | null;
+  proveedorId: string | null;
+  proveedor: Proveedor | null;
   fotoUrl: string | null;
   estadoId: string;
   estado: EstadoProducto;
@@ -26,5 +28,5 @@ export interface Producto {
 
 export type CreateProductoPayload = Omit<
   Producto,
-  'id' | 'categoria' | 'estado' | 'precioSugerido' | 'creadoEn'
+  'id' | 'categoria' | 'estado' | 'proveedor' | 'precioSugerido' | 'creadoEn'
 >;

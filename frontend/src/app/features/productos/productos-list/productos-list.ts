@@ -14,9 +14,11 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ProductosService } from '../../../core/services/productos.service';
 import { CategoriasService } from '../../../core/services/categorias.service';
 import { EstadosProductoService } from '../../../core/services/estados-producto.service';
+import { ProveedoresService } from '../../../core/services/proveedores.service';
 import type { Producto } from '../../../core/models/producto.model';
 import type { Categoria } from '../../../core/models/categoria.model';
 import type { EstadoProducto } from '../../../core/models/estado-producto.model';
+import type { Proveedor } from '../../../core/models/proveedor.model';
 import { calcularPrecioSugerido, calcularMargen, clasificarMargen, ETIQUETAS_MARGEN } from '../../../shared/pricing.util';
 
 /** Categoria u subcategoria "aplanada" para pintar un solo <mat-select>, con
@@ -76,12 +78,14 @@ export class ProductosList {
   private readonly productosService = inject(ProductosService);
   private readonly categoriasService = inject(CategoriasService);
   private readonly estadosProductoService = inject(EstadosProductoService);
+  private readonly proveedoresService = inject(ProveedoresService);
   private readonly fb = inject(FormBuilder);
 
   readonly productos = signal<Producto[]>([]);
   readonly categorias = signal<Categoria[]>([]);
   readonly categoriaOpciones = computed(() => aplanarCategorias(this.categorias()));
   readonly estados = signal<EstadoProducto[]>([]);
+  readonly proveedores = signal<Proveedor[]>([]);
   readonly mostrarForm = signal(false);
   readonly editandoId = signal<string | null>(null);
   readonly guardando = signal(false);
@@ -107,7 +111,7 @@ export class ProductosList {
     mermaPct: [0, [Validators.min(0), Validators.max(1)]],
     margenObjetivoPct: [0.5, [Validators.min(0), Validators.max(1)]],
     stockDisponible: [0, [Validators.required, Validators.min(0)]],
-    proveedor: [''],
+    proveedorId: [''],
   });
 
   /**
@@ -158,6 +162,7 @@ export class ProductosList {
     this.cargar();
     this.cargarCategorias();
     this.cargarEstados();
+    this.cargarProveedores();
   }
 
   cargar() {
@@ -173,6 +178,10 @@ export class ProductosList {
 
   cargarEstados() {
     this.estadosProductoService.listar().subscribe((estados) => this.estados.set(estados));
+  }
+
+  cargarProveedores() {
+    this.proveedoresService.listar().subscribe((proveedores) => this.proveedores.set(proveedores));
   }
 
   filtrarPorCategoria(categoriaId: string | null) {
@@ -208,7 +217,7 @@ export class ProductosList {
       mermaPct: Number(producto.mermaPct),
       margenObjetivoPct: Number(producto.margenObjetivoPct),
       stockDisponible: producto.stockDisponible,
-      proveedor: producto.proveedor ?? '',
+      proveedorId: producto.proveedorId ?? '',
     });
     this.error.set(null);
     this.mostrarForm.set(true);
@@ -227,6 +236,9 @@ export class ProductosList {
       ...v,
       categoriaId: v.categoriaId || undefined,
       estadoId: v.estadoId || undefined,
+      // El backend valida proveedorId como UUID opcional: la cadena vacia
+      // del <select> "sin proveedor" tiene que viajar como undefined.
+      proveedorId: v.proveedorId || undefined,
       // El backend guarda estos campos como numeric (llegan/salen como string).
       costoUnitario: String(v.costoUnitario),
       empaque: String(v.empaque),

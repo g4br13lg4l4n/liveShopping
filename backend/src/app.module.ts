@@ -13,6 +13,7 @@ import { Pedido } from './pedidos/entities/pedido.entity.js';
 import { PedidoItem } from './pedidos/entities/pedido-item.entity.js';
 import { Pago } from './pagos/entities/pago.entity.js';
 import { Live } from './lives/entities/live.entity.js';
+import { Proveedor } from './proveedores/entities/proveedor.entity.js';
 import { Categoria } from './categorias/entities/categoria.entity.js';
 import { EstadoProducto } from './estados-producto/entities/estado-producto.entity.js';
 import { Direccion } from './direcciones/entities/direccion.entity.js';
@@ -31,6 +32,7 @@ import { ClientesModule } from './clientes/clientes.module.js';
 import { PedidosModule } from './pedidos/pedidos.module.js';
 import { DireccionesModule } from './direcciones/direcciones.module.js';
 import { PagosModule } from './pagos/pagos.module.js';
+import { ProveedoresModule } from './proveedores/proveedores.module.js';
 import { LivesModule } from './lives/lives.module.js';
 import { ReportesModule } from './reportes/reportes.module.js';
 
@@ -68,7 +70,7 @@ import { ReportesModule } from './reportes/reportes.module.js';
         username: config.getOrThrow<string>('database.user'),
         password: config.getOrThrow<string>('database.password'),
         database: config.getOrThrow<string>('database.name'),
-        entities: [Usuario, Producto, Categoria, EstadoProducto, Cliente, Direccion, Pedido, PedidoItem, Pago, Live],
+        entities: [Usuario, Producto, Categoria, EstadoProducto, Proveedor, Cliente, Direccion, Pedido, PedidoItem, Pago, Live],
         // NUNCA true: el esquema solo cambia mediante migraciones versionadas.
         synchronize: false,
         migrationsRun: false,
@@ -85,6 +87,7 @@ import { ReportesModule } from './reportes/reportes.module.js';
     DireccionesModule,
     PedidosModule,
     PagosModule,
+    ProveedoresModule,
     LivesModule,
     ReportesModule,
   ],

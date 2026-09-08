@@ -12,6 +12,7 @@ import { Pedido } from '../pedidos/entities/pedido.entity.js';
 import { PedidoItem } from '../pedidos/entities/pedido-item.entity.js';
 import { Pago } from '../pagos/entities/pago.entity.js';
 import { Live } from '../lives/entities/live.entity.js';
+import { Proveedor } from '../proveedores/entities/proveedor.entity.js';
 
 config();
 
@@ -32,7 +33,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  entities: [Usuario, Producto, Categoria, EstadoProducto, Cliente, Direccion, Pedido, PedidoItem, Pago, Live],
+  entities: [Usuario, Producto, Categoria, EstadoProducto, Proveedor, Cliente, Direccion, Pedido, PedidoItem, Pago, Live],
   migrations: ['dist/database/migrations/*.js'],
   synchronize: false,
   logging: process.env.NODE_ENV === 'development',

@@ -3,6 +3,7 @@ import { BaseEntity } from '../../common/entities/base.entity.js';
 import type { PedidoItem } from '../../pedidos/entities/pedido-item.entity.js';
 import type { Categoria } from '../../categorias/entities/categoria.entity.js';
 import type { EstadoProducto } from '../../estados-producto/entities/estado-producto.entity.js';
+import type { Proveedor } from '../../proveedores/entities/proveedor.entity.js';
 
 @Entity('productos')
 export class Producto extends BaseEntity {
@@ -62,8 +63,15 @@ export class Producto extends BaseEntity {
   @Column({ name: 'stock_disponible', type: 'int', default: 0 })
   stockDisponible!: number;
 
-  @Column({ type: 'varchar', length: 120, nullable: true })
-  proveedor!: string | null;
+  @ManyToOne('Proveedor', (proveedor: Proveedor) => proveedor.productos, {
+    onDelete: 'SET NULL',
+    nullable: true,
+  })
+  @JoinColumn({ name: 'proveedor_id' })
+  proveedor!: Proveedor | null;
+
+  @Column({ name: 'proveedor_id', type: 'uuid', nullable: true })
+  proveedorId!: string | null;
 
   @Column({ name: 'foto_url', type: 'varchar', length: 500, nullable: true })
   fotoUrl!: string | null;

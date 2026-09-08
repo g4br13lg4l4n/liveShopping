@@ -1,0 +1,52 @@
+<div class="topbar">
+  <div>
+    <h1>Proveedores</h1>
+    <div class="sub">Catálogo de dónde compras los productos</div>
+  </div>
+  <button mat-flat-button color="primary" type="button" (click)="crear()">
+    <svg lucideCirclePlus [size]="16"></svg>
+    Nuevo proveedor
+  </button>
+</div>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (cargando()) {
+  <p class="empty">Cargando proveedores...</p>
+} @else if (proveedores().length === 0) {
+  <mat-card class="empty-card" appearance="outlined">
+    <mat-card-content class="empty">
+      <svg lucidePackage [size]="16"></svg> Aún no hay proveedores registrados.
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="lista-proveedores">
+    @for (p of proveedores(); track p.id) {
+      <mat-card class="proveedor-card" appearance="outlined">
+        <mat-card-content>
+          <div class="fila-proveedor">
+            <div class="nombre">
+              <strong>{{ p.nombre }}</strong>
+              @if (!p.activo) {
+                <mat-chip class="badge-chip muted" disableRipple>oculto</mat-chip>
+              }
+            </div>
+            <div class="acciones">
+              <button mat-icon-button type="button" (click)="editar(p)" matTooltip="Editar">
+                <svg lucidePencil [size]="16"></svg>
+              </button>
+              <button mat-icon-button type="button" (click)="eliminar(p)" matTooltip="Eliminar">
+                <svg lucideTrash2 [size]="16"></svg>
+              </button>
+            </div>
+          </div>
+          @if (p.notas) {
+            <p class="notas">{{ p.notas }}</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+}

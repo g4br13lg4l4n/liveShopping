@@ -52,7 +52,7 @@ export class ProductosService {
         // conocer que estado especifico del catalogo significa eso.
         ...(filtros?.disponibleParaVenta ? { estado: { disponibleParaVenta: true } } : {}),
       },
-      relations: { categoria: true, estado: true },
+      relations: { categoria: true, estado: true, proveedor: true },
       order: { creadoEn: 'DESC' },
     });
   }
@@ -60,7 +60,7 @@ export class ProductosService {
   async obtenerPorId(id: string): Promise<Producto> {
     const producto = await this.productosRepo.findOne({
       where: { id },
-      relations: { categoria: true, estado: true },
+      relations: { categoria: true, estado: true, proveedor: true },
     });
     if (!producto) throw new NotFoundException('Producto no encontrado');
     return producto;

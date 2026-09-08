@@ -73,9 +73,8 @@ export class CreateProductoDto {
   stockDisponible!: number;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  proveedor?: string;
+  @IsUUID()
+  proveedorId?: string;
 
   @IsOptional()
   @IsUrl({}, { message: 'La foto debe ser una URL valida' })
