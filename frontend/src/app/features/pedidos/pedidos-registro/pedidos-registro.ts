@@ -29,6 +29,16 @@ const ETIQUETAS_PLATAFORMA_LIVE: Record<PlataformaLive, string> = {
   otro: 'Otro',
 };
 
+/** Canal de venta que corresponde a la plataforma del live en curso (el
+ * enum de canal no distingue "facebook/instagram en vivo" de un mensaje
+ * directo por esa misma red, asi que se usa el mismo valor para ambos). */
+function canalSegunPlataforma(plataforma: PlataformaLive): CanalVenta {
+  if (plataforma === 'tiktok') return 'live_tiktok';
+  if (plataforma === 'facebook') return 'facebook';
+  if (plataforma === 'instagram') return 'instagram';
+  return 'otro';
+}
+
 interface ItemCarrito extends CreatePedidoItemPayload {
   nombreProducto: string;
 }
@@ -111,7 +121,14 @@ export class PedidosRegistro {
 
   constructor() {
     this.productosService.listar({ disponibleParaVenta: true }).subscribe((p) => this.productos.set(p));
-    this.livesService.obtenerActivo().subscribe((live) => this.liveActivo.set(live));
+    // Mientras haya un live en curso, el canal se autocompleta segun su
+    // plataforma (no tiene sentido volver a preguntarlo si ya se definio
+    // al planear el live); el campo se deja editable por si un pedido
+    // puntual entro por otro canal durante la transmision.
+    this.livesService.obtenerActivo().subscribe((live) => {
+      this.liveActivo.set(live);
+      if (live) this.canal = canalSegunPlataforma(live.plataforma);
+    });
 
     this.busquedaCliente$
       .pipe(
