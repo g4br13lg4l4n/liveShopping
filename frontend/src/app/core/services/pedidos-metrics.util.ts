@@ -164,19 +164,42 @@ export interface PuntoSerie {
   dia: number;
 }
 
+/**
+ * Dia calendario LOCAL de una fecha, como "AAAA-MM-DD".
+ *
+ * No sirve toISOString().slice(0,10): ese da el dia en UTC. Como en Mexico
+ * (UTC-6) una venta de las 21:57 se guarda como las 03:57 UTC del dia
+ * siguiente, las ventas de la noche —o sea, casi todas las de un live— se
+ * contaban en la barra del dia equivocado.
+ */
+export function claveDiaLocal(fecha: Date): string {
+  const anio = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const dia = String(fecha.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+}
+
 export function last14DaysSeries(pedidos: Pedido[]): PuntoSerie[] {
+  // Cada venta se agrupa por su dia local, igual que las barras, para que
+  // los dos lados de la comparacion hablen del mismo dia.
+  const totalPorDia = new Map<string, number>();
+  for (const p of pedidos) {
+    if (p.estado === 'cancelado' || !p.creadoEn) continue;
+    const clave = claveDiaLocal(new Date(p.creadoEn));
+    totalPorDia.set(clave, (totalPorDia.get(clave) ?? 0) + (p.resumen?.totalVendido ?? 0));
+  }
+
   const dias: PuntoSerie[] = [];
   for (let i = 13; i >= 0; i--) {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - i);
-    const iso = d.toISOString().slice(0, 10);
-    let total = 0;
-    for (const p of pedidos) {
-      if (p.estado === 'cancelado') continue;
-      if (p.creadoEn?.slice(0, 10) === iso) total += p.resumen?.totalVendido ?? 0;
-    }
-    dias.push({ iso, total: Math.round(total * 100) / 100, dia: d.getDate() });
+    const iso = claveDiaLocal(d);
+    dias.push({
+      iso,
+      total: Math.round((totalPorDia.get(iso) ?? 0) * 100) / 100,
+      dia: d.getDate(),
+    });
   }
   return dias;
 }

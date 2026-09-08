@@ -1,4 +1,11 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
+import {
+  ApplicationConfig,
+  LOCALE_ID,
+  provideBrowserGlobalErrorListeners,
+  provideZonelessChangeDetection,
+} from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeEsMX from '@angular/common/locales/es-MX';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors, withFetch } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
@@ -7,8 +14,15 @@ import { provideLucideConfig } from '@lucide/angular';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 
+// Sin esto Angular formatea con en-US: las fechas salian como
+// "9/7/26, 9:57 PM" (mes/dia y reloj de 12 h) en vez de "07/09/26, 21:57".
+// Afecta a todos los pipes de fecha/numero/moneda y tambien al calendario
+// y al reloj de Material (nombres de meses y dias en español, 24 h).
+registerLocaleData(localeEsMX, 'es-MX');
+
 export const appConfig: ApplicationConfig = {
   providers: [
+    { provide: LOCALE_ID, useValue: 'es-MX' },
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(routes),
