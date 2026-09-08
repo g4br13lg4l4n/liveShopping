@@ -1,4 +1,5 @@
 import { Component, inject, signal, computed } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { LucideCirclePlus, LucidePencil, LucideX } from '@lucide/angular';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -109,8 +110,25 @@ export class ProductosList {
     proveedor: [''],
   });
 
+  /**
+   * Los formularios reactivos NO son signals: un computed que solo lea
+   * form.getRawValue() se evalua una sola vez (la primera que lo lee el
+   * template) y se queda pegado ahi por mas que el usuario siga
+   * escribiendo. Por eso, al dar de alta un producto, la sugerencia se
+   * quedaba en "$0.00 — margen 0%": eran los valores del formulario
+   * vacio. Este signal es la dependencia que hace que se recalcule con
+   * cada cambio del formulario.
+   */
+  private readonly valoresForm = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
   /** Precio sugerido y clasificacion de margen, recalculados en vivo mientras se escribe. */
   readonly sugerencia = computed(() => {
+    // Se lee el signal (no su contenido) solo para que este computed
+    // dependa de el; los valores se toman de getRawValue(), que incluye
+    // tambien los controles deshabilitados.
+    this.valoresForm();
     const v = this.form.getRawValue();
     const precio = calcularPrecioSugerido(
       {
