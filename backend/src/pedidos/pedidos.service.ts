@@ -5,7 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, In } from 'typeorm';
 import { Pedido } from './entities/pedido.entity.js';
 import { PedidoItem } from './entities/pedido-item.entity.js';
 import { Producto } from '../productos/entities/producto.entity.js';
@@ -23,6 +23,14 @@ import { Live } from '../lives/entities/live.entity.js';
 import { EstadoLive } from '../lives/enums/estado-live.enum.js';
 import { PagosService } from '../pagos/pagos.service.js';
 import { EstadoPago } from '../pagos/enums/estado-pago.enum.js';
+import { ESTADOS_CUENTA_ABIERTA, fusionarCuentaAbierta } from './cuenta-live.util.js';
+
+/** `consolidado` = la venta se agrego a una cuenta que el cliente ya
+ * tenia abierta en este live, en vez de abrir un pedido nuevo. */
+export interface ResultadoCrearPedido {
+  pedido: Pedido;
+  consolidado: boolean;
+}
 
 export interface ResumenFinancieroPedido {
   totalVendido: number;
@@ -173,7 +181,7 @@ export class PedidosService {
    * actualizado. Si CUALQUIER producto no tiene stock suficiente, se
    * revierte todo el pedido (ningun producto se descuenta a medias).
    */
-  async crear(dto: CreatePedidoDto): Promise<Pedido> {
+  async crear(dto: CreatePedidoDto): Promise<ResultadoCrearPedido> {
     const clienteId = dto.clienteId
       ? dto.clienteId
       : (await this.clientesService.buscarOCrear(dto.cliente!)).id;
@@ -250,27 +258,101 @@ export class PedidosService {
         itemsAGuardar.push(item);
       }
 
-      const pedido = queryRunner.manager.create(Pedido, {
-        clienteId,
-        liveId,
-        canal: dto.canal,
-        descuento: String(dto.descuento ?? 0),
-        tipoEntrega: dto.tipoEntrega ?? null,
+      // Datos de entrega/cobro que trae esta venta, en el formato que
+      // entiende el helper de fusion (ver cuenta-live.util.ts).
+      const valoresEntrantes = {
+        descuento: dto.descuento ?? 0,
+        costoEnvio: dto.costoEnvio ?? 0,
         direccionId: direccionSnapshot.direccionId,
         direccionEntrega: direccionSnapshot.direccionEntrega,
         zonaEntrega: direccionSnapshot.zonaEntrega,
         latEntrega: direccionSnapshot.latEntrega,
         lngEntrega: direccionSnapshot.lngEntrega,
-        costoEnvio: String(dto.costoEnvio ?? 0),
+        tipoEntrega: dto.tipoEntrega ?? null,
         responsableEntrega: dto.responsableEntrega ?? null,
         fechaProgramada: dto.fechaProgramada ?? null,
         notas: dto.notas ?? null,
+      };
+
+      // Durante un live, si el cliente ya tiene una cuenta abierta en esa
+      // misma transmision, la venta se acumula ahi en vez de abrir otro
+      // pedido: un cliente que compra en tres momentos del live sigue
+      // siendo una entrega, un saldo y un envio. Fuera de un live no se
+      // consolida nada (cada registro es su propio pedido, como siempre).
+      //
+      // Se carga SIN relaciones a proposito: `direccion` es una relacion
+      // que convive con su columna FK explicita (direccion_id), y si se
+      // cargara junto con la relacion, al reasignar solo direccionId
+      // TypeORM guardaria el valor viejo de la relacion (el mismo problema
+      // que ya se corrigio en ProductosService.actualizar).
+      const cuentaAbierta = liveId
+        ? await queryRunner.manager.findOne(Pedido, {
+            where: { clienteId, liveId, estado: In(ESTADOS_CUENTA_ABIERTA) },
+            order: { creadoEn: 'DESC' },
+          })
+        : null;
+
+      if (cuentaAbierta) {
+        const fusion = fusionarCuentaAbierta(
+          {
+            descuento: Number(cuentaAbierta.descuento),
+            costoEnvio: Number(cuentaAbierta.costoEnvio),
+            direccionId: cuentaAbierta.direccionId,
+            direccionEntrega: cuentaAbierta.direccionEntrega,
+            zonaEntrega: cuentaAbierta.zonaEntrega,
+            latEntrega: cuentaAbierta.latEntrega,
+            lngEntrega: cuentaAbierta.lngEntrega,
+            tipoEntrega: cuentaAbierta.tipoEntrega,
+            responsableEntrega: cuentaAbierta.responsableEntrega,
+            fechaProgramada: cuentaAbierta.fechaProgramada,
+            notas: cuentaAbierta.notas,
+          },
+          valoresEntrantes,
+        );
+
+        Object.assign(cuentaAbierta, {
+          descuento: String(fusion.descuento),
+          costoEnvio: String(fusion.costoEnvio),
+          direccionId: fusion.direccionId,
+          direccionEntrega: fusion.direccionEntrega,
+          zonaEntrega: fusion.zonaEntrega,
+          latEntrega: fusion.latEntrega,
+          lngEntrega: fusion.lngEntrega,
+          tipoEntrega: fusion.tipoEntrega,
+          responsableEntrega: fusion.responsableEntrega,
+          fechaProgramada: fusion.fechaProgramada,
+          notas: fusion.notas,
+        });
+        await queryRunner.manager.save(Pedido, cuentaAbierta);
+
+        for (const item of itemsAGuardar) item.pedidoId = cuentaAbierta.id;
+        await queryRunner.manager.save(PedidoItem, itemsAGuardar);
+
+        await queryRunner.commitTransaction();
+        return { pedido: await this.obtenerPorId(cuentaAbierta.id), consolidado: true };
+      }
+
+      const pedido = queryRunner.manager.create(Pedido, {
+        clienteId,
+        liveId,
+        canal: dto.canal,
+        descuento: String(valoresEntrantes.descuento),
+        tipoEntrega: valoresEntrantes.tipoEntrega,
+        direccionId: valoresEntrantes.direccionId,
+        direccionEntrega: valoresEntrantes.direccionEntrega,
+        zonaEntrega: valoresEntrantes.zonaEntrega,
+        latEntrega: valoresEntrantes.latEntrega,
+        lngEntrega: valoresEntrantes.lngEntrega,
+        costoEnvio: String(valoresEntrantes.costoEnvio),
+        responsableEntrega: valoresEntrantes.responsableEntrega,
+        fechaProgramada: valoresEntrantes.fechaProgramada,
+        notas: valoresEntrantes.notas,
         items: itemsAGuardar,
       });
 
       const pedidoGuardado = await queryRunner.manager.save(Pedido, pedido);
       await queryRunner.commitTransaction();
-      return this.obtenerPorId(pedidoGuardado.id);
+      return { pedido: await this.obtenerPorId(pedidoGuardado.id), consolidado: false };
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw error;

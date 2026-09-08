@@ -36,6 +36,9 @@ export interface Pedido {
   cliente?: Cliente;
   liveId: string | null;
   canal: CanalVenta;
+  /** Solo viene en la respuesta de crear: true = la venta se sumo a una
+   * cuenta que el cliente ya tenia abierta en el live en curso. */
+  consolidado?: boolean;
   items: PedidoItem[];
   descuento: string;
   estado: EstadoPedido;

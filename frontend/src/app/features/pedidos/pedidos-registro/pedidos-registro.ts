@@ -259,7 +259,14 @@ export class PedidosRegistro {
       .subscribe({
         next: (pedido) => {
           this.enviando.set(false);
-          this.mensaje.set(`Pedido #${pedido.numero} registrado correctamente.`);
+          // Si se sumo a una cuenta ya abierta del cliente en este live, se
+          // dice explicitamente: consolidar en silencio haria pensar que no
+          // se registro la venta o que se perdio un pedido.
+          this.mensaje.set(
+            pedido.consolidado
+              ? `Agregado a la cuenta abierta de ${pedido.cliente?.nombre ?? 'el cliente'} en este live (pedido #${pedido.numero}).`
+              : `Pedido #${pedido.numero} registrado correctamente.`,
+          );
           this.pedidoCreado.emit(pedido);
           this.items.set([]);
           this.clienteId = null;

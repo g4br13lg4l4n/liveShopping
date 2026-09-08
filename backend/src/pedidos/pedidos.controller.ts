@@ -36,8 +36,12 @@ export class PedidosController {
   }
 
   @Post()
-  crear(@Body() dto: CreatePedidoDto) {
-    return this.pedidosService.crear(dto);
+  async crear(@Body() dto: CreatePedidoDto) {
+    // `consolidado` le dice al frontend si esto abrio un pedido nuevo o se
+    // sumo a la cuenta que el cliente ya tenia abierta en el live, para
+    // avisarlo en pantalla en vez de consolidar en silencio.
+    const { pedido, consolidado } = await this.pedidosService.crear(dto);
+    return { ...pedido, consolidado };
   }
 
   @Patch(':id/estado')
