@@ -116,11 +116,4 @@ export class PedidosList {
     });
   }
 
-  alternarProblema(pedido: Pedido) {
-    const nuevoValor = !pedido.problema;
-    const detalle = nuevoValor ? (prompt('Describe brevemente el problema:') ?? '') : undefined;
-    this.pedidosService.marcarProblema(pedido.id, nuevoValor, detalle || undefined).subscribe((actualizado) => {
-      this.pedidos.update((lista) => lista.map((p) => (p.id === actualizado.id ? actualizado : p)));
-    });
-  }
 }
