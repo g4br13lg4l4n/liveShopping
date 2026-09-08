@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { LucideCirclePlus, LucideTrash, LucideCheck } from '@lucide/angular';
+import { LucideCirclePlus, LucideTrash, LucideCheck, LucideRadio } from '@lucide/angular';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,11 +14,20 @@ import { ClientesService } from '../../../core/services/clientes.service';
 import { DireccionesService } from '../../../core/services/direcciones.service';
 import { ProductosService } from '../../../core/services/productos.service';
 import { PedidosService } from '../../../core/services/pedidos.service';
+import { LivesService } from '../../../core/services/lives.service';
 import type { Cliente } from '../../../core/models/cliente.model';
 import type { Direccion } from '../../../core/models/direccion.model';
 import type { Producto } from '../../../core/models/producto.model';
 import type { CanalVenta, CreatePedidoItemPayload, Pedido } from '../../../core/models/pedido.model';
+import type { Live, PlataformaLive } from '../../../core/models/live.model';
 import { Mapa, type UbicacionElegida } from '../../../shared/mapa/mapa';
+
+const ETIQUETAS_PLATAFORMA_LIVE: Record<PlataformaLive, string> = {
+  tiktok: 'TikTok',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  otro: 'Otro',
+};
 
 interface ItemCarrito extends CreatePedidoItemPayload {
   nombreProducto: string;
@@ -34,9 +43,11 @@ const DIRECCION_MANUAL = '';
   imports: [
     FormsModule,
     DecimalPipe,
+    DatePipe,
     LucideCirclePlus,
     LucideTrash,
     LucideCheck,
+    LucideRadio,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
@@ -57,6 +68,10 @@ export class PedidosRegistro {
   private readonly direccionesService = inject(DireccionesService);
   private readonly productosService = inject(ProductosService);
   private readonly pedidosService = inject(PedidosService);
+  private readonly livesService = inject(LivesService);
+
+  readonly ETIQUETAS_PLATAFORMA_LIVE = ETIQUETAS_PLATAFORMA_LIVE;
+  readonly liveActivo = signal<Live | null>(null);
 
   private readonly busquedaCliente$ = new Subject<string>();
 
@@ -96,6 +111,7 @@ export class PedidosRegistro {
 
   constructor() {
     this.productosService.listar({ disponibleParaVenta: true }).subscribe((p) => this.productos.set(p));
+    this.livesService.obtenerActivo().subscribe((live) => this.liveActivo.set(live));
 
     this.busquedaCliente$
       .pipe(

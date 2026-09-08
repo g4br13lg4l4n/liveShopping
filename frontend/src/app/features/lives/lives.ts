@@ -10,7 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatTimepickerModule } from '@angular/material/timepicker';
 import { LivesService } from '../../core/services/lives.service';
-import type { Live, PlataformaLive } from '../../core/models/live.model';
+import type { EstadoLive, Live, PlataformaLive } from '../../core/models/live.model';
 
 const ETIQUETAS_PLATAFORMA: Record<PlataformaLive, string> = {
   tiktok: 'TikTok',
@@ -18,6 +18,20 @@ const ETIQUETAS_PLATAFORMA: Record<PlataformaLive, string> = {
   instagram: 'Instagram',
   otro: 'Otro',
 };
+
+const ETIQUETAS_ESTADO_LIVE: Record<EstadoLive, string> = {
+  planeado: 'Planeado',
+  en_vivo: 'En vivo',
+  finalizado: 'Finalizado',
+};
+
+/** Clase de <span class="badge"> (ver styles.scss): mismo criterio que el
+ * resto de la app (pendiente/neutral = muted, resultado = good). */
+function badgeEstadoLive(estado: EstadoLive): 'good' | 'warn' | 'muted' {
+  if (estado === 'en_vivo') return 'warn';
+  if (estado === 'finalizado') return 'good';
+  return 'muted';
+}
 
 /** Redondea la hora actual al siguiente múltiplo de 15 minutos, para que el
  * timepicker abra con una sugerencia razonable en vez de una hora exacta al
@@ -60,8 +74,13 @@ export class Lives {
   readonly seleccionadoId = signal<string | null>(null);
   readonly cargandoDetalle = signal(false);
   readonly detalle = signal<Live | null>(null);
+  readonly liveActivo = signal<Live | null>(null);
+  readonly cambiandoId = signal<string | null>(null);
+  readonly errorEstado = signal<string | null>(null);
 
   readonly ETIQUETAS_PLATAFORMA = ETIQUETAS_PLATAFORMA;
+  readonly ETIQUETAS_ESTADO_LIVE = ETIQUETAS_ESTADO_LIVE;
+  readonly badgeEstadoLive = badgeEstadoLive;
   readonly plataformas = Object.keys(ETIQUETAS_PLATAFORMA) as PlataformaLive[];
 
   // Fecha y hora se capturan por separado (mat-datepicker + mat-timepicker,
@@ -99,6 +118,37 @@ export class Lives {
         this.cargando.set(false);
       },
       error: () => this.cargando.set(false),
+    });
+    this.livesService.obtenerActivo().subscribe((live) => this.liveActivo.set(live));
+  }
+
+  iniciar(live: Live) {
+    this.errorEstado.set(null);
+    this.cambiandoId.set(live.id);
+    this.livesService.iniciar(live.id).subscribe({
+      next: () => {
+        this.cambiandoId.set(null);
+        this.cargar();
+      },
+      error: (err) => {
+        this.cambiandoId.set(null);
+        this.errorEstado.set(err?.error?.message ?? 'No se pudo iniciar el live');
+      },
+    });
+  }
+
+  finalizar(live: Live) {
+    this.errorEstado.set(null);
+    this.cambiandoId.set(live.id);
+    this.livesService.finalizar(live.id).subscribe({
+      next: () => {
+        this.cambiandoId.set(null);
+        this.cargar();
+      },
+      error: (err) => {
+        this.cambiandoId.set(null);
+        this.errorEstado.set(err?.error?.message ?? 'No se pudo finalizar el live');
+      },
     });
   }
 

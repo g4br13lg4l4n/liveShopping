@@ -9,6 +9,20 @@
   </button>
 </div>
 
+@if (liveActivo(); as la) {
+  <mat-card class="banner-en-vivo" appearance="outlined">
+    <mat-card-content>
+      <svg lucideRadio [size]="16"></svg>
+      <span>En vivo ahora: {{ ETIQUETAS_PLATAFORMA[la.plataforma] }} · {{ la.fecha | date: 'shortTime' }}</span>
+      <span class="ayuda">Los pedidos que registres se asignan a este live.</span>
+    </mat-card-content>
+  </mat-card>
+}
+
+@if (errorEstado(); as err) {
+  <p class="error">{{ err }}</p>
+}
+
 @if (mostrarForm()) {
   <mat-card class="form-live" appearance="outlined">
     <mat-card-content>
@@ -86,6 +100,31 @@
                 {{ ETIQUETAS_PLATAFORMA[l.plataforma] }}
                 @if (!l.activo) { · inactivo }
               </div>
+            </div>
+            <div class="live-acciones" (click)="$event.stopPropagation()">
+              <span class="badge" [class]="badgeEstadoLive(l.estado)">{{ ETIQUETAS_ESTADO_LIVE[l.estado] }}</span>
+              @if (l.estado === 'planeado') {
+                <button
+                  mat-stroked-button
+                  class="small"
+                  type="button"
+                  [disabled]="cambiandoId() === l.id"
+                  (click)="iniciar(l)"
+                >
+                  Iniciar live
+                </button>
+              } @else if (l.estado === 'en_vivo') {
+                <button
+                  mat-flat-button
+                  color="warn"
+                  class="small"
+                  type="button"
+                  [disabled]="cambiandoId() === l.id"
+                  (click)="finalizar(l)"
+                >
+                  Finalizar live
+                </button>
+              }
             </div>
           </div>
 

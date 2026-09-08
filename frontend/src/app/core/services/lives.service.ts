@@ -23,4 +23,17 @@ export class LivesService {
   actualizar(id: string, dto: Partial<CreateLivePayload> & { comentarios?: string; activo?: boolean }) {
     return this.http.patch<Live>(`${this.baseUrl}/${id}`, dto);
   }
+
+  /** El live en_vivo ahora mismo, o null si ninguno esta transmitiendo. */
+  obtenerActivo() {
+    return this.http.get<Live | null>(`${this.baseUrl}/activo`);
+  }
+
+  iniciar(id: string) {
+    return this.http.patch<Live>(`${this.baseUrl}/${id}/iniciar`, {});
+  }
+
+  finalizar(id: string) {
+    return this.http.patch<Live>(`${this.baseUrl}/${id}/finalizar`, {});
+  }
 }

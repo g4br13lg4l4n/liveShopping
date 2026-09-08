@@ -12,6 +12,14 @@ export class LivesController {
     return this.livesService.listar();
   }
 
+  // Antes de ':id': si no, Nest intentaria resolver "activo" como el
+  // parametro :id (y ParseUUIDPipe lo rechazaria con 400 en vez de llegar
+  // aqui).
+  @Get('activo')
+  obtenerActivo() {
+    return this.livesService.obtenerActivo();
+  }
+
   @Get(':id')
   async obtener(@Param('id', ParseUUIDPipe) id: string) {
     const { live, kpis } = await this.livesService.obtenerConKpis(id);
@@ -26,5 +34,15 @@ export class LivesController {
   @Patch(':id')
   actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLiveDto) {
     return this.livesService.actualizar(id, dto);
+  }
+
+  @Patch(':id/iniciar')
+  iniciar(@Param('id', ParseUUIDPipe) id: string) {
+    return this.livesService.iniciar(id);
+  }
+
+  @Patch(':id/finalizar')
+  finalizar(@Param('id', ParseUUIDPipe) id: string) {
+    return this.livesService.finalizar(id);
   }
 }

@@ -1,4 +1,5 @@
 export type PlataformaLive = 'tiktok' | 'facebook' | 'instagram' | 'otro';
+export type EstadoLive = 'planeado' | 'en_vivo' | 'finalizado';
 
 export interface KpisLive {
   pedidosGenerados: number;
@@ -13,6 +14,9 @@ export interface Live {
   plataforma: PlataformaLive;
   comentarios: string | null;
   activo: boolean;
+  estado: EstadoLive;
+  iniciadoEn: string | null;
+  finalizadoEn: string | null;
   creadoEn: string;
   kpis?: KpisLive;
 }

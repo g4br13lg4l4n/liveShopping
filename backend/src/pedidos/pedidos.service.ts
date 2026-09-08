@@ -19,6 +19,8 @@ import { ClientesService } from '../clientes/clientes.service.js';
 import { Cliente } from '../clientes/entities/cliente.entity.js';
 import { DireccionesService } from '../direcciones/direcciones.service.js';
 import { calcularMargen } from '../productos/pricing.util.js';
+import { Live } from '../lives/entities/live.entity.js';
+import { EstadoLive } from '../lives/enums/estado-live.enum.js';
 
 export interface ResumenFinancieroPedido {
   totalVendido: number;
@@ -43,6 +45,10 @@ export class PedidosService {
     private readonly clientesService: ClientesService,
     private readonly estadosProductoService: EstadosProductoService,
     private readonly direccionesService: DireccionesService,
+    // Repositorio de Live inyectado directamente (no LivesModule, ver el
+    // comentario en pedidos.module.ts): solo se usa para saber cual live
+    // esta en_vivo ahora mismo y asignarselo al pedido nuevo.
+    @InjectRepository(Live) private readonly livesRepo: Repository<Live>,
   ) {}
 
   async listar(filtros?: { estado?: EstadoPedido; liveId?: string; clienteId?: string }) {
@@ -178,6 +184,13 @@ export class PedidosService {
       zonaEntrega: dto.zonaEntrega,
     });
 
+    // Si no se especifica un live explicito, se asigna automaticamente el
+    // que este en_vivo ahora mismo (si hay alguno): asi, mientras dura la
+    // transmision, no hace falta elegir el live pedido por pedido. Fuera
+    // de un live (o si dto.liveId viene explicito) se respeta lo que
+    // llegue.
+    const liveId = dto.liveId ?? (await this.livesRepo.findOne({ where: { estado: EstadoLive.EN_VIVO } }))?.id ?? null;
+
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -236,7 +249,7 @@ export class PedidosService {
 
       const pedido = queryRunner.manager.create(Pedido, {
         clienteId,
-        liveId: dto.liveId ?? null,
+        liveId,
         canal: dto.canal,
         descuento: String(dto.descuento ?? 0),
         tipoEntrega: dto.tipoEntrega ?? null,

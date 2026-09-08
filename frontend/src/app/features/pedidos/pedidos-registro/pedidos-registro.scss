@@ -48,6 +48,15 @@ mat-form-field {
 .error {
   color: var(--bad);
 }
+.aviso-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--warn);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
 .ok {
   color: var(--good);
   font-weight: 600;

@@ -1,6 +1,7 @@
 import { Entity, Column, ManyToMany, JoinTable, OneToMany } from 'typeorm';
 import { BaseEntity } from '../../common/entities/base.entity.js';
 import { PlataformaLive } from '../enums/plataforma-live.enum.js';
+import { EstadoLive } from '../enums/estado-live.enum.js';
 import type { Producto } from '../../productos/entities/producto.entity.js';
 import type { Pedido } from '../../pedidos/entities/pedido.entity.js';
 
@@ -29,4 +30,13 @@ export class Live extends BaseEntity {
 
   @Column({ type: 'boolean', default: true })
   activo!: boolean;
+
+  @Column({ type: 'enum', enum: EstadoLive, default: EstadoLive.PLANEADO })
+  estado!: EstadoLive;
+
+  @Column({ name: 'iniciado_en', type: 'timestamptz', nullable: true })
+  iniciadoEn!: Date | null;
+
+  @Column({ name: 'finalizado_en', type: 'timestamptz', nullable: true })
+  finalizadoEn!: Date | null;
 }

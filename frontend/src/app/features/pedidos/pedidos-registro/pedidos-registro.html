@@ -1,5 +1,12 @@
 <h2>Registrar pedido (venta rapida durante el live)</h2>
 
+@if (liveActivo(); as la) {
+  <p class="aviso-live">
+    <svg lucideRadio [size]="14"></svg>
+    Se asignara al live en curso: {{ ETIQUETAS_PLATAFORMA_LIVE[la.plataforma] }} · {{ la.fecha | date: 'shortTime' }}
+  </p>
+}
+
 <mat-card class="tarjeta" appearance="outlined">
   <mat-card-content>
     <h3>1. Cliente</h3>

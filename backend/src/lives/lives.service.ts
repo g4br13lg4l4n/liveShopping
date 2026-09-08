@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Live } from './entities/live.entity.js';
@@ -7,6 +7,7 @@ import { CreateLiveDto } from './dto/create-live.dto.js';
 import { UpdateLiveDto } from './dto/update-live.dto.js';
 import { PedidosService } from '../pedidos/pedidos.service.js';
 import { EstadoPedido } from '../pedidos/enums/estado-pedido.enum.js';
+import { EstadoLive } from './enums/estado-live.enum.js';
 
 export interface KpisLive {
   pedidosGenerados: number;
@@ -104,6 +105,47 @@ export class LivesService {
     if (dto.comentarios !== undefined) live.comentarios = dto.comentarios;
     if (dto.activo !== undefined) live.activo = dto.activo;
 
+    return this.livesRepo.save(live);
+  }
+
+  /** El live en_vivo ahora mismo, si hay uno (nunca hay mas de uno: ver el
+   * indice unico parcial de la migracion). Lo usa PedidosService para
+   * asignar automaticamente cada pedido nuevo al live activo. */
+  async obtenerActivo(): Promise<Live | null> {
+    return this.livesRepo.findOne({ where: { estado: EstadoLive.EN_VIVO } });
+  }
+
+  /**
+   * planeado -> en_vivo. Solo puede haber un live en_vivo a la vez: si ya
+   * hay otro transmitiendo, se rechaza en vez de dejar que se pisen (el
+   * indice unico de la base tambien lo impediria, pero aqui se valida
+   * antes para dar un mensaje claro en vez de un error de base de datos).
+   */
+  async iniciar(id: string): Promise<Live> {
+    const live = await this.obtenerEntidad(id);
+    if (live.estado !== EstadoLive.PLANEADO) {
+      throw new BadRequestException('Este live ya esta en curso o ya finalizo');
+    }
+    const enCurso = await this.obtenerActivo();
+    if (enCurso) {
+      throw new BadRequestException(
+        `Ya hay un live en curso (${enCurso.plataforma}, ${enCurso.fecha.toISOString()}); finaliza ese antes de iniciar otro`,
+      );
+    }
+    live.estado = EstadoLive.EN_VIVO;
+    live.iniciadoEn = new Date();
+    return this.livesRepo.save(live);
+  }
+
+  /** en_vivo -> finalizado. A partir de aqui deja de recibir pedidos nuevos
+   * de forma automatica. */
+  async finalizar(id: string): Promise<Live> {
+    const live = await this.obtenerEntidad(id);
+    if (live.estado !== EstadoLive.EN_VIVO) {
+      throw new BadRequestException('Este live no esta en curso');
+    }
+    live.estado = EstadoLive.FINALIZADO;
+    live.finalizadoEn = new Date();
     return this.livesRepo.save(live);
   }
 }
