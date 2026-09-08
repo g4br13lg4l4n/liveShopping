@@ -12,7 +12,12 @@ import { PedidosService } from '../../core/services/pedidos.service';
 import { PagosService } from '../../core/services/pagos.service';
 import type { Pedido } from '../../core/models/pedido.model';
 import type { MetodoPago } from '../../core/models/pago.model';
-import { estadoPagoInfo, montoPendiente } from '../../core/services/pedidos-metrics.util';
+import {
+  estadoPagoInfo,
+  montoPagado,
+  montoPendiente,
+  totalACobrar,
+} from '../../core/services/pedidos-metrics.util';
 import { AbonoDialog, type AbonoDialogResult } from './abono-dialog';
 
 const ETIQUETAS_METODO: Record<MetodoPago, string> = {
@@ -55,6 +60,8 @@ export class Pagos {
   readonly metodos = Object.keys(ETIQUETAS_METODO) as MetodoPago[];
   readonly estadoPagoInfo = estadoPagoInfo;
   readonly montoPendiente = montoPendiente;
+  readonly montoPagado = montoPagado;
+  readonly totalACobrar = totalACobrar;
 
   readonly filtrados = computed(() => {
     const texto = this.filtroTexto().trim().toLowerCase();

@@ -46,8 +46,8 @@
         <tr>
           <td>#{{ p.numero }}</td>
           <td>{{ p.cliente?.nombre || 'Cliente' }}</td>
-          <td>{{ p.resumen?.totalVendido || 0 | currency: 'MXN' }}</td>
-          <td>{{ (p.resumen?.totalVendido || 0) - montoPendiente(p) | currency: 'MXN' }}</td>
+          <td>{{ totalACobrar(p) | currency: 'MXN' }}</td>
+          <td>{{ montoPagado(p) | currency: 'MXN' }}</td>
           <td [style.color]="montoPendiente(p) > 0 ? 'var(--warn)' : 'var(--muted)'">
             {{ montoPendiente(p) | currency: 'MXN' }}
           </td>

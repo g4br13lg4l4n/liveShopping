@@ -1,4 +1,5 @@
 import type { CanalVenta, EstadoPedido, Pedido } from '../models/pedido.model';
+import type { EstadoPago } from '../models/pago.model';
 
 export const ETIQUETAS_ESTADO: Record<EstadoPedido, string> = {
   apartado: 'Apartado',
@@ -46,25 +47,36 @@ export function badgeEstadoPedido(estado: EstadoPedido): 'good' | 'warn' | 'bad'
 
 export type Rango = 'hoy' | 'semana' | 'mes' | 'todo';
 
+// La cuenta de cobranza (cuanto debe el cliente, cuanto lleva pagado y en
+// que estado va) la resuelve el backend en cobro.util.ts y viaja en
+// pedido.resumen. Aqui SOLO se lee: cuando el frontend rehacia la cuenta
+// por su lado se olvidaba del costo de envio y del descuento, y Pagos
+// terminaba mostrando "$0.00 pendiente" en pedidos que si debian dinero.
+
+/** Lo que el cliente lleva pagado (abonos reembolsados no cuentan). */
 export function montoPagado(pedido: Pedido): number {
-  return (pedido.pagos ?? [])
-    .filter((p) => !p.reembolsado)
-    .reduce((suma, p) => suma + Number(p.monto), 0);
+  return pedido.resumen?.totalPagado ?? 0;
 }
 
+/** Lo que al cliente le falta por pagar, envio y descuento incluidos. */
 export function montoPendiente(pedido: Pedido): number {
-  const total = pedido.resumen?.totalVendido ?? 0;
-  return Math.max(0, Math.round((total - montoPagado(pedido)) * 100) / 100);
+  return pedido.resumen?.saldoPendiente ?? 0;
 }
+
+/** Lo que el cliente paga por el pedido: productos - descuento + envio. */
+export function totalACobrar(pedido: Pedido): number {
+  return pedido.resumen?.totalACobrar ?? 0;
+}
+
+const ETIQUETAS_ESTADO_PAGO: Record<EstadoPago, { texto: string; cls: 'good' | 'warn' | 'bad' | 'muted' }> = {
+  pendiente: { texto: 'Pendiente', cls: 'bad' },
+  parcial: { texto: 'Parcial', cls: 'warn' },
+  pagado: { texto: 'Pagado', cls: 'good' },
+  reembolsado: { texto: 'Reembolsado', cls: 'muted' },
+};
 
 export function estadoPagoInfo(pedido: Pedido): { texto: string; cls: 'good' | 'warn' | 'bad' | 'muted' } {
-  const pagos = pedido.pagos ?? [];
-  if (pagos.length > 0 && pagos.every((p) => p.reembolsado)) return { texto: 'Reembolsado', cls: 'muted' };
-  const pagado = montoPagado(pedido);
-  const total = pedido.resumen?.totalVendido ?? 0;
-  if (pagado <= 0) return { texto: 'Pendiente', cls: 'bad' };
-  if (pagado < total) return { texto: 'Parcial', cls: 'warn' };
-  return { texto: 'Pagado', cls: 'good' };
+  return ETIQUETAS_ESTADO_PAGO[pedido.resumen?.estadoPago ?? 'pendiente'];
 }
 
 export function estadoEntregaInfo(pedido: Pedido): { texto: string; cls: 'good' | 'warn' | 'bad' | 'muted' } {

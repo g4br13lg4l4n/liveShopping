@@ -6,6 +6,7 @@ import { Pedido } from '../pedidos/entities/pedido.entity.js';
 import { CreatePagoDto } from './dto/create-pago.dto.js';
 import { EstadoPago } from './enums/estado-pago.enum.js';
 import { EstadoPedido } from '../pedidos/enums/estado-pedido.enum.js';
+import { calcularResumenCobro } from '../pedidos/cobro.util.js';
 
 export interface ResumenPago {
   totalPedido: number;
@@ -23,44 +24,25 @@ export class PagosService {
     private readonly pedidosRepo: Repository<Pedido>,
   ) {}
 
-  /** Total a cobrar del pedido: suma de items menos descuento mas costo de envio. */
-  private async calcularTotalPedido(pedidoId: string): Promise<number> {
+  async resumen(pedidoId: string): Promise<ResumenPago> {
     const pedido = await this.pedidosRepo.findOne({
       where: { id: pedidoId },
       relations: { items: true },
     });
     if (!pedido) throw new NotFoundException('Pedido no encontrado');
 
-    const totalItems = pedido.items.reduce(
-      (acc, item) => acc + Number(item.precioUnitarioVendido) * item.cantidad,
-      0,
-    );
-    return totalItems - Number(pedido.descuento) + Number(pedido.costoEnvio);
-  }
-
-  async resumen(pedidoId: string): Promise<ResumenPago> {
-    const totalPedido = await this.calcularTotalPedido(pedidoId);
     const pagos = await this.pagosRepo.find({ where: { pedidoId } });
 
-    const totalPagado = pagos
-      .filter((p) => !p.reembolsado)
-      .reduce((acc, p) => acc + Number(p.monto), 0);
+    // La cuenta vive en cobro.util.ts para que Pedidos y Pagos no puedan
+    // volver a responder distinto a la misma pregunta.
+    const cobro = calcularResumenCobro(pedido.items, pedido.descuento, pedido.costoEnvio, pagos);
 
-    const huboReembolso = pagos.some((p) => p.reembolsado);
-    const saldoPendiente = Math.max(0, Math.round((totalPedido - totalPagado) * 100) / 100);
-
-    let estado: EstadoPago;
-    // El orden importa: se revisa primero si ya no queda nada por cobrar
-    // (saldoPendiente <= 0) antes de preguntar si hubo algun abono. Si no,
-    // un pedido con total $0 (nada que cobrar, ej. cortesia o descuento
-    // igual al total) quedaba atorado en "pendiente" para siempre, porque
-    // "totalPagado <= 0" se cumplia sin que hiciera falta cobrar nada.
-    if (huboReembolso && totalPagado <= 0) estado = EstadoPago.REEMBOLSADO;
-    else if (saldoPendiente <= 0) estado = EstadoPago.PAGADO;
-    else if (totalPagado <= 0) estado = EstadoPago.PENDIENTE;
-    else estado = EstadoPago.PARCIAL;
-
-    return { totalPedido, totalPagado, saldoPendiente, estado };
+    return {
+      totalPedido: cobro.totalACobrar,
+      totalPagado: cobro.totalPagado,
+      saldoPendiente: cobro.saldoPendiente,
+      estado: cobro.estado,
+    };
   }
 
   async listarPorPedido(pedidoId: string): Promise<Pago[]> {

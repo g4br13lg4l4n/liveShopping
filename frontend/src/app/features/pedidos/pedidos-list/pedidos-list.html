@@ -66,7 +66,7 @@
           </td>
           <td>{{ ETIQUETAS_CANAL[p.canal] }}</td>
           <td>{{ p.creadoEn | date: 'short' }}</td>
-          <td>{{ p.resumen?.totalVendido || 0 | currency: 'MXN' }}</td>
+          <td>{{ totalACobrar(p) | currency: 'MXN' }}</td>
           <td>
             <span class="badge" [class]="estadoPagoInfo(p).cls">{{ estadoPagoInfo(p).texto }}</span>
             @if (montoPendiente(p) > 0) {

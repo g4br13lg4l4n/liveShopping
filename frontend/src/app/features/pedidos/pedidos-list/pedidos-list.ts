@@ -22,6 +22,7 @@ import {
   badgeEstadoPedido,
   estadoPagoInfo,
   montoPendiente,
+  totalACobrar,
 } from '../../../core/services/pedidos-metrics.util';
 
 @Component({
@@ -61,6 +62,7 @@ export class PedidosList {
   readonly badgeEstadoPedido = badgeEstadoPedido;
   readonly estadoPagoInfo = estadoPagoInfo;
   readonly montoPendiente = montoPendiente;
+  readonly totalACobrar = totalACobrar;
   readonly estados = Object.keys(ETIQUETAS_ESTADO) as EstadoPedido[];
 
   readonly filtrados = computed(() => {

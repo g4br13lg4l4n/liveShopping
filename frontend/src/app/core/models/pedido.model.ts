@@ -1,6 +1,6 @@
 import type { Producto } from './producto.model';
 import type { Cliente } from './cliente.model';
-import type { Pago } from './pago.model';
+import type { Pago, EstadoPago } from './pago.model';
 
 export type CanalVenta = 'live_tiktok' | 'facebook' | 'instagram' | 'whatsapp' | 'otro';
 export type EstadoPedido =
@@ -23,10 +23,19 @@ export interface PedidoItem {
 }
 
 export interface ResumenFinancieroPedido {
+  /** Lo vendido en productos (cifra de VENTAS para reportes). */
   totalVendido: number;
   costoTotal: number;
   gananciaBruta: number;
   gananciaNeta: number;
+  // Cobranza calculada por el backend (ver cobro.util.ts). El frontend NO
+  // debe rehacer esta cuenta: hacerlo fue lo que provoco que Pagos dijera
+  // "$0.00 pendiente" mientras el backend reclamaba el costo de envio.
+  /** Productos - descuento + envio: lo que el cliente paga. */
+  totalACobrar: number;
+  totalPagado: number;
+  saldoPendiente: number;
+  estadoPago: EstadoPago;
 }
 
 export interface Pedido {

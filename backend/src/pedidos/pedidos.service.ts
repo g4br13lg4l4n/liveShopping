@@ -24,6 +24,7 @@ import { EstadoLive } from '../lives/enums/estado-live.enum.js';
 import { PagosService } from '../pagos/pagos.service.js';
 import { EstadoPago } from '../pagos/enums/estado-pago.enum.js';
 import { ESTADOS_CUENTA_ABIERTA, fusionarCuentaAbierta } from './cuenta-live.util.js';
+import { calcularResumenCobro } from './cobro.util.js';
 
 /** `consolidado` = la venta se agrego a una cuenta que el cliente ya
  * tenia abierta en este live, en vez de abrir un pedido nuevo. */
@@ -33,10 +34,20 @@ export interface ResultadoCrearPedido {
 }
 
 export interface ResumenFinancieroPedido {
+  /** Lo vendido en productos (cifra de VENTAS para reportes). */
   totalVendido: number;
   costoTotal: number;
   gananciaBruta: number;
   gananciaNeta: number;
+  // --- Cobranza: lo que el cliente debe pagar por este pedido. Se calcula
+  // aqui (con los items y pagos que ya vienen cargados) para que ninguna
+  // pantalla tenga que rehacer la cuenta por su lado y terminar
+  // contradiciendo a Pagos. Ver cobro.util.ts.
+  /** Productos - descuento + envio: lo que el cliente paga. */
+  totalACobrar: number;
+  totalPagado: number;
+  saldoPendiente: number;
+  estadoPago: EstadoPago;
 }
 
 interface SnapshotDireccion {
@@ -110,11 +121,24 @@ export class PedidosService {
 
     const gananciaNeta = gananciaBruta - Number(pedido.descuento) - Number(pedido.costoEnvio);
 
+    // pagos puede no venir cargado segun quien llame (ej. KPIs de lives):
+    // sin abonos el saldo es simplemente todo el total.
+    const cobro = calcularResumenCobro(
+      pedido.items,
+      pedido.descuento,
+      pedido.costoEnvio,
+      pedido.pagos ?? [],
+    );
+
     return {
       totalVendido: Math.round(totalVendido * 100) / 100,
       costoTotal: Math.round(costoTotal * 100) / 100,
       gananciaBruta: Math.round(gananciaBruta * 100) / 100,
       gananciaNeta: Math.round(gananciaNeta * 100) / 100,
+      totalACobrar: cobro.totalACobrar,
+      totalPagado: cobro.totalPagado,
+      saldoPendiente: cobro.saldoPendiente,
+      estadoPago: cobro.estado,
     };
   }
 
