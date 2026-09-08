@@ -101,6 +101,21 @@ describe('PagosService', () => {
 
       expect(resumen.estado).toBe(EstadoPago.REEMBOLSADO);
     });
+
+    it('marca PAGADO (no PENDIENTE) cuando el pedido no tiene nada que cobrar', async () => {
+      // Total en 0 (ej. descuento igual al total, o cortesia): sin ningun
+      // abono no deberia quedar "pendiente" para siempre, porque no hace
+      // falta cobrar nada.
+      pedidosRepo.findOne.mockResolvedValue(
+        pedidoConItems({ items: [{ precioUnitarioVendido: '100', cantidad: 2 } as Pedido['items'][number]], descuento: '200' }),
+      );
+      pagosRepo.find.mockResolvedValue([]);
+
+      const resumen = await service.resumen('pedido-1');
+
+      expect(resumen.totalPedido).toBe(0);
+      expect(resumen.estado).toBe(EstadoPago.PAGADO);
+    });
   });
 
   describe('registrarPago', () => {

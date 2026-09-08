@@ -50,10 +50,15 @@ export class PagosService {
     const saldoPendiente = Math.max(0, Math.round((totalPedido - totalPagado) * 100) / 100);
 
     let estado: EstadoPago;
+    // El orden importa: se revisa primero si ya no queda nada por cobrar
+    // (saldoPendiente <= 0) antes de preguntar si hubo algun abono. Si no,
+    // un pedido con total $0 (nada que cobrar, ej. cortesia o descuento
+    // igual al total) quedaba atorado en "pendiente" para siempre, porque
+    // "totalPagado <= 0" se cumplia sin que hiciera falta cobrar nada.
     if (huboReembolso && totalPagado <= 0) estado = EstadoPago.REEMBOLSADO;
+    else if (saldoPendiente <= 0) estado = EstadoPago.PAGADO;
     else if (totalPagado <= 0) estado = EstadoPago.PENDIENTE;
-    else if (saldoPendiente > 0) estado = EstadoPago.PARCIAL;
-    else estado = EstadoPago.PAGADO;
+    else estado = EstadoPago.PARCIAL;
 
     return { totalPedido, totalPagado, saldoPendiente, estado };
   }
