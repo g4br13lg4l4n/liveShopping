@@ -5,6 +5,7 @@ import { Pago } from './entities/pago.entity.js';
 import { Pedido } from '../pedidos/entities/pedido.entity.js';
 import { CreatePagoDto } from './dto/create-pago.dto.js';
 import { EstadoPago } from './enums/estado-pago.enum.js';
+import { EstadoPedido } from '../pedidos/enums/estado-pedido.enum.js';
 
 export interface ResumenPago {
   totalPedido: number;
@@ -62,6 +63,12 @@ export class PagosService {
   }
 
   async registrarPago(pedidoId: string, dto: CreatePagoDto): Promise<Pago> {
+    const pedido = await this.pedidosRepo.findOne({ where: { id: pedidoId } });
+    if (!pedido) throw new NotFoundException('Pedido no encontrado');
+    if (pedido.estado === EstadoPedido.CANCELADO) {
+      throw new BadRequestException('No se pueden registrar pagos en un pedido cancelado');
+    }
+
     const resumenActual = await this.resumen(pedidoId);
     if (resumenActual.estado === EstadoPago.PAGADO) {
       throw new BadRequestException('Este pedido ya esta pagado por completo');
@@ -70,7 +77,25 @@ export class PagosService {
     // El campo es numeric en la base (llega/sale como string); el DTO lo
     // valida como number para que class-validator pueda aplicar @IsNumber/@Min.
     const pago = this.pagosRepo.create({ ...dto, monto: String(dto.monto), pedidoId });
-    return this.pagosRepo.save(pago);
+    const guardado = await this.pagosRepo.save(pago);
+
+    // Si con este pago el pedido queda cubierto por completo, se refleja
+    // en el estado del pedido en vez de dejar que solo se note en la
+    // pantalla de Pagos: asi "marcar como pagado" no depende de un paso
+    // manual aparte en Pedidos. Solo se avanza hacia adelante (apartado o
+    // confirmado -> pagado); si el pedido ya iba mas alla (empacado,
+    // enviado, entregado) no tiene sentido retrocederlo, y si esta
+    // cancelado ya se bloqueo arriba.
+    const resumenActualizado = await this.resumen(pedidoId);
+    if (
+      resumenActualizado.estado === EstadoPago.PAGADO &&
+      (pedido.estado === EstadoPedido.APARTADO || pedido.estado === EstadoPedido.CONFIRMADO)
+    ) {
+      pedido.estado = EstadoPedido.PAGADO;
+      await this.pedidosRepo.save(pedido);
+    }
+
+    return guardado;
   }
 
   async marcarReembolsado(pagoId: string): Promise<Pago> {

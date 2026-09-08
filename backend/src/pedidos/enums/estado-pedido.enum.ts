@@ -16,7 +16,7 @@ export enum EstadoPedido {
 
 /** Transiciones validas: evita saltos de estado sin sentido (ej. apartado -> entregado). */
 export const TRANSICIONES_VALIDAS: Record<EstadoPedido, EstadoPedido[]> = {
-  [EstadoPedido.APARTADO]: [EstadoPedido.CONFIRMADO, EstadoPedido.CANCELADO],
+  [EstadoPedido.APARTADO]: [EstadoPedido.CONFIRMADO, EstadoPedido.PAGADO, EstadoPedido.CANCELADO],
   [EstadoPedido.CONFIRMADO]: [EstadoPedido.PAGADO, EstadoPedido.CANCELADO],
   [EstadoPedido.PAGADO]: [EstadoPedido.EMPACADO, EstadoPedido.CANCELADO],
   [EstadoPedido.EMPACADO]: [EstadoPedido.ENVIADO, EstadoPedido.CANCELADO],

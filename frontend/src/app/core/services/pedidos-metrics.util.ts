@@ -22,7 +22,7 @@ export const ETIQUETAS_CANAL: Record<CanalVenta, string> = {
  * mantenerlas sincronizadas evita ofrecer en la UI un cambio que el
  * servidor va a rechazar. */
 export const TRANSICIONES_VALIDAS: Record<EstadoPedido, EstadoPedido[]> = {
-  apartado: ['confirmado', 'cancelado'],
+  apartado: ['confirmado', 'pagado', 'cancelado'],
   confirmado: ['pagado', 'cancelado'],
   pagado: ['empacado', 'cancelado'],
   empacado: ['enviado', 'cancelado'],

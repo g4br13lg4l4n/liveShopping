@@ -5,10 +5,12 @@ import { EstadoPago } from './enums/estado-pago.enum.js';
 import { MetodoPago } from './enums/metodo-pago.enum.js';
 import type { Pedido } from '../pedidos/entities/pedido.entity.js';
 import type { Pago } from './entities/pago.entity.js';
+import { EstadoPedido } from '../pedidos/enums/estado-pedido.enum.js';
 
 function pedidoConItems(overrides: Partial<Pedido> = {}): Pedido {
   return {
     id: 'pedido-1',
+    estado: EstadoPedido.APARTADO,
     descuento: '0',
     costoEnvio: '0',
     items: [
@@ -20,7 +22,7 @@ function pedidoConItems(overrides: Partial<Pedido> = {}): Pedido {
 
 describe('PagosService', () => {
   let pagosRepo: { find: ReturnType<typeof vi.fn>; findOne: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; save: ReturnType<typeof vi.fn> };
-  let pedidosRepo: { findOne: ReturnType<typeof vi.fn> };
+  let pedidosRepo: { findOne: ReturnType<typeof vi.fn>; save: ReturnType<typeof vi.fn> };
   let service: PagosService;
 
   beforeEach(() => {
@@ -33,6 +35,7 @@ describe('PagosService', () => {
     };
     pedidosRepo = {
       findOne: vi.fn(),
+      save: vi.fn(async (pedido: Pedido) => pedido),
     };
     service = new PagosService(pagosRepo as never, pedidosRepo as never);
   });
@@ -121,6 +124,45 @@ describe('PagosService', () => {
 
       await expect(service.registrarPago('pedido-1', dto)).rejects.toThrow(BadRequestException);
       expect(pagosRepo.create).not.toHaveBeenCalled();
+    });
+
+    it('rechaza registrar un pago en un pedido cancelado', async () => {
+      pedidosRepo.findOne.mockResolvedValue(pedidoConItems({ estado: EstadoPedido.CANCELADO }));
+
+      await expect(service.registrarPago('pedido-1', dto)).rejects.toThrow(BadRequestException);
+      expect(pagosRepo.create).not.toHaveBeenCalled();
+    });
+
+    it('avanza el pedido a PAGADO si el pago lo cubre por completo (desde apartado)', async () => {
+      const pedido = pedidoConItems({ estado: EstadoPedido.APARTADO });
+      pedidosRepo.findOne.mockResolvedValue(pedido);
+      // Antes del pago no hay nada; el mock de find es el mismo tanto para
+      // el resumen previo como el posterior, asi que se simula agregando
+      // el pago de $150 (deja pendiente $50) mas el pago nuevo de $150 =>
+      // en la practica el segundo resumen se calcula sobre pagosRepo.find,
+      // que no cambia solo porque se llamo a pagosRepo.save; se fuerza el
+      // segundo llamado a devolver ya el pago cubierto por completo.
+      pagosRepo.find
+        .mockResolvedValueOnce([]) // resumenActual: pendiente
+        .mockResolvedValueOnce([{ monto: '200', reembolsado: false }]); // resumenActualizado: cubierto
+
+      await service.registrarPago('pedido-1', dto);
+
+      expect(pedido.estado).toBe(EstadoPedido.PAGADO);
+      expect(pedidosRepo.save).toHaveBeenCalledWith(expect.objectContaining({ estado: EstadoPedido.PAGADO }));
+    });
+
+    it('no retrocede un pedido que ya iba mas alla de pagado (ej. empacado)', async () => {
+      const pedido = pedidoConItems({ estado: EstadoPedido.EMPACADO });
+      pedidosRepo.findOne.mockResolvedValue(pedido);
+      pagosRepo.find
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ monto: '200', reembolsado: false }]);
+
+      await service.registrarPago('pedido-1', dto);
+
+      expect(pedido.estado).toBe(EstadoPedido.EMPACADO);
+      expect(pedidosRepo.save).not.toHaveBeenCalled();
     });
   });
 
