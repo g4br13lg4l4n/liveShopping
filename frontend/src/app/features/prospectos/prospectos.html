@@ -1,0 +1,153 @@
+<div class="topbar">
+  <div>
+    <h1>Prospectos</h1>
+    <div class="sub">Productos candidatos a comprar, antes de que entren al catálogo</div>
+  </div>
+  <div class="acciones-top">
+    <button mat-stroked-button type="button" (click)="importar()">
+      <svg lucideSearch [size]="16"></svg>
+      Importar reporte
+    </button>
+    <button mat-flat-button color="primary" type="button" (click)="nuevo()">
+      <svg lucideCirclePlus [size]="16"></svg>
+      Nuevo prospecto
+    </button>
+  </div>
+</div>
+
+@if (error()) { <p class="error">{{ error() }}</p> }
+@if (mensaje()) { <p class="ok">{{ mensaje() }}</p> }
+
+<div class="filtros-estado">
+  <button
+    mat-stroked-button
+    class="small"
+    [class.activo]="filtroEstado() === ''"
+    (click)="filtroEstado.set('')"
+  >
+    Todos ({{ prospectos().length }})
+  </button>
+  @for (e of estados; track e) {
+    <button
+      mat-stroked-button
+      class="small"
+      [class.activo]="filtroEstado() === e"
+      (click)="filtroEstado.set(e)"
+    >
+      {{ ETIQUETAS_ESTADO[e] }} ({{ conteoPorEstado().get(e) || 0 }})
+    </button>
+  }
+</div>
+
+@if (cargando()) {
+  <p class="empty">Cargando prospectos...</p>
+} @else if (filtrados().length === 0) {
+  <mat-card class="empty-card" appearance="outlined">
+    <mat-card-content class="empty">
+      <svg lucideTrendingUp [size]="16"></svg>
+      Aún no hay prospectos. Importa el reporte de Merchant Center o agrega uno a mano.
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <div class="lista">
+    @for (p of filtrados(); track p.id) {
+      <mat-card class="prospecto-card" appearance="outlined">
+        <mat-card-content>
+          <div class="cabecera">
+            <div class="identidad">
+              <div class="nombre">{{ p.nombre }}</div>
+              <div class="meta">
+                <span class="badge" [class]="badgeEstado(p.estado)">{{ ETIQUETAS_ESTADO[p.estado] }}</span>
+                <span class="fuente">{{ ETIQUETAS_FUENTE[p.fuente] }}</span>
+                @if (p.rankingPopularidad) {
+                  <span class="rank">#{{ p.rankingPopularidad }}</span>
+                }
+                @if (p.cambioRanking) {
+                  <span class="cambio" [class.sube]="p.cambioRanking > 0" [class.baja]="p.cambioRanking < 0">
+                    {{ p.cambioRanking > 0 ? '↑ +' : '↓ ' }}{{ p.cambioRanking > 0 ? p.cambioRanking : -p.cambioRanking }}
+                  </span>
+                }
+                @if (p.fuenteDetalle) {
+                  <span class="contexto">{{ p.fuenteDetalle }}</span>
+                }
+              </div>
+            </div>
+            <div class="acciones">
+              @if (p.estado !== 'comprado') {
+                <button mat-icon-button type="button" (click)="editar(p)" matTooltip="Editar">
+                  <svg lucidePencil [size]="16"></svg>
+                </button>
+              }
+              <button mat-icon-button type="button" (click)="eliminar(p)" matTooltip="Eliminar">
+                <svg lucideTrash2 [size]="16"></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="numeros">
+            <div class="dato">
+              <span class="etiqueta">Mercado</span>
+              <span class="valor">
+                @if (p.precioMercado) { ${{ p.precioMercado | number: '1.2-2' }} } @else { — }
+              </span>
+            </div>
+            <div class="dato">
+              <span class="etiqueta">Costo/pieza</span>
+              <span class="valor">
+                @if (p.evaluacion?.costoUnitario != null) {
+                  ${{ p.evaluacion!.costoUnitario | number: '1.2-2' }}
+                } @else { — }
+              </span>
+            </div>
+            <div class="dato">
+              <span class="etiqueta">Margen</span>
+              <span class="valor" [class]="p.evaluacion?.nivel || ''">
+                @if (p.evaluacion?.margenEnMercado != null) {
+                  ${{ p.evaluacion!.margenEnMercado | number: '1.2-2' }}
+                  ({{ (p.evaluacion!.margenPctEnMercado || 0) * 100 | number: '1.0-1' }}%)
+                } @else { — }
+              </span>
+            </div>
+            <div class="dato">
+              <span class="etiqueta">Inversión</span>
+              <span class="valor">
+                @if (p.evaluacion?.inversionPaquete != null) {
+                  ${{ p.evaluacion!.inversionPaquete | number: '1.2-2' }}
+                  <small>({{ p.piezasPaquete }} pzas)</small>
+                } @else { — }
+              </span>
+            </div>
+          </div>
+
+          @if (p.evaluacion?.alcanzaMargenObjetivo === false && p.evaluacion?.precioSugerido != null) {
+            <p class="alerta">
+              Para tu margen objetivo tendrías que vender a
+              <strong>${{ p.evaluacion!.precioSugerido | number: '1.2-2' }}</strong>, arriba de lo que
+              paga el mercado. El producto puede seguir sirviendo, pero no a ese margen.
+            </p>
+          }
+
+          @if (p.motivoDecision) {
+            <p class="motivo">{{ p.motivoDecision }}</p>
+          }
+
+          <div class="pipeline">
+            @for (e of siguientesEstados(p); track e) {
+              <button mat-stroked-button class="small" type="button" (click)="cambiarEstado(p, e)">
+                {{ ETIQUETAS_ESTADO[e] }}
+              </button>
+            }
+            @if (p.estado === 'aprobado') {
+              <button mat-flat-button color="primary" class="small" type="button" (click)="comprar(p)">
+                Comprar y dar de alta
+              </button>
+            }
+            @if (p.urlCompra) {
+              <a mat-button class="small" [href]="p.urlCompra" target="_blank" rel="noopener">Ver oferta</a>
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+}

@@ -55,6 +55,10 @@
         <svg lucideStore [size]="20" class="ico" matListItemIcon></svg>
         <span matListItemTitle>Proveedores</span>
       </a>
+      <a mat-list-item routerLink="/prospectos" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
+        <svg lucideTrendingUp [size]="20" class="ico" matListItemIcon></svg>
+        <span matListItemTitle>Prospectos</span>
+      </a>
       <a mat-list-item routerLink="/lives" routerLinkActive="activo" class="navlink" (click)="esMovil() && drawer.close()">
         <svg lucideRadio [size]="20" class="ico" matListItemIcon></svg>
         <span matListItemTitle>Lives</span>
