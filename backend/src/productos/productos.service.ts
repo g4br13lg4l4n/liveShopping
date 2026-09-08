@@ -122,7 +122,16 @@ export class ProductosService {
   }
 
   async actualizar(id: string, dto: UpdateProductoDto): Promise<Producto> {
-    const producto = await this.obtenerPorId(id);
+    // Se carga SIN relaciones (a diferencia de obtenerPorId): `categoria` y
+    // `estado` son relaciones ManyToOne que conviven con su propia columna
+    // FK explicita (categoriaId/estadoId). Si aqui cargaramos esas
+    // relaciones y mas abajo solo reasignaramos el *Id* plano via
+    // Object.assign, TypeORM guarda al hacer save() el valor de la
+    // relacion vieja que sigue en memoria, no el *Id* nuevo — el cambio de
+    // categoria/estado se veia aplicado en la respuesta pero no quedaba
+    // persistido. Al no cargar la relacion, TypeORM usa la columna plana.
+    const producto = await this.productosRepo.findOne({ where: { id } });
+    if (!producto) throw new NotFoundException('Producto no encontrado');
 
     if (dto.sku && dto.sku !== producto.sku) {
       const existente = await this.obtenerPorSku(dto.sku);
@@ -169,7 +178,11 @@ export class ProductosService {
       precioSugerido: precioSugerido !== null ? String(precioSugerido) : null,
     });
 
-    return this.productosRepo.save(producto);
+    await this.productosRepo.save(producto);
+    // Se relee CON relaciones para devolver la respuesta ya hidratada
+    // (categoria.nombre, estado.nombre, etc.), igual que el resto de los
+    // metodos que exponen el producto completo al frontend.
+    return this.obtenerPorId(id);
   }
 
   async eliminar(id: string): Promise<void> {
