@@ -5,6 +5,10 @@
   </div>
 </div>
 
+@if (errorUbicacion(); as err) {
+  <p class="error">{{ err }}</p>
+}
+
 @if (cargando()) {
   <p class="empty">Cargando entregas...</p>
 } @else if (pendientes().length === 0) {
@@ -32,6 +36,7 @@
                     <th>Zona / direccion</th>
                     <th>Responsable</th>
                     <th>Estado</th>
+                    <th></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -48,6 +53,9 @@
                       <td>
                         <svg lucideMapPin [size]="12" style="vertical-align: -1px; color: var(--muted);"></svg>
                         {{ p.zonaEntrega || p.direccionEntrega || '—' }}
+                        @if (!p.latEntrega || !p.lngEntrega) {
+                          <span class="sin-ubicar">sin ubicar</span>
+                        }
                       </td>
                       <td>{{ p.responsableEntrega || '—' }}</td>
                       <td class="celda-estado">
@@ -66,6 +74,23 @@
                             }
                           </mat-select>
                         </mat-form-field>
+                      </td>
+                      <td (click)="$event.stopPropagation()">
+                        <button
+                          mat-stroked-button
+                          class="small"
+                          type="button"
+                          [disabled]="guardandoId() === p.id"
+                          [matTooltip]="
+                            p.latEntrega && p.lngEntrega
+                              ? 'Ajustar el punto en el mapa'
+                              : 'Marcar en el mapa donde es la entrega'
+                          "
+                          (click)="ubicar(p)"
+                        >
+                          <svg lucideMapPin [size]="13"></svg>
+                          {{ p.latEntrega && p.lngEntrega ? 'Ajustar' : 'Ubicar' }}
+                        </button>
                       </td>
                     </tr>
                   }

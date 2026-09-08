@@ -58,3 +58,18 @@
     padding-bottom: 0;
   }
 }
+
+.sin-ubicar {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.7rem;
+  color: var(--warn);
+  border: 1px solid var(--warn);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+
+.error {
+  color: var(--bad);
+  margin: 0 0 12px;
+}

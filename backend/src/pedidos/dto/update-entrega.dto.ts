@@ -3,6 +3,7 @@ import {
   IsEnum,
   IsString,
   IsNumber,
+  IsBoolean,
   IsUUID,
   Min,
   Max,
@@ -62,4 +63,16 @@ export class UpdateEntregaDto {
   @IsOptional()
   @IsEnum(EstadoEntrega)
   estadoEntrega?: EstadoEntrega;
+
+  /**
+   * Al ajustar el pin, guardar tambien ese punto en la direccion del
+   * cliente a la que apunta el pedido (si esta ligado a una del
+   * historial), para que los proximos pedidos a esa direccion ya vengan
+   * ubicados y no haya que volver a marcarla a mano. No aplica cuando la
+   * direccion del pedido se escribio como texto suelto (ahi no hay una
+   * fila del historial que pueda aprender el punto).
+   */
+  @IsOptional()
+  @IsBoolean()
+  guardarEnDireccion?: boolean;
 }

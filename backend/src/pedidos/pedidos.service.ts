@@ -461,12 +461,34 @@ export class PedidosService {
       };
     }
 
+    // guardarEnDireccion no es una columna del pedido: es una instruccion
+    // sobre que hacer ademas de guardarlo, asi que se saca antes del assign.
+    const { guardarEnDireccion, ...datosEntrega } = dto;
+
     Object.assign(pedido, {
-      ...dto,
+      ...datosEntrega,
       ...direccionPatch,
       costoEnvio: dto.costoEnvio !== undefined ? String(dto.costoEnvio) : pedido.costoEnvio,
     });
     await this.pedidosRepo.save(pedido);
+
+    // Si se ubico el pedido en el mapa y venia ligado a una direccion del
+    // historial del cliente, esa direccion "aprende" el punto: la proxima
+    // entrega a ese domicilio ya nace ubicada. Si el pedido tenia la
+    // direccion escrita a mano (sin direccionId) no hay nada que
+    // actualizar y el punto se queda solo en el pedido.
+    if (
+      guardarEnDireccion &&
+      pedido.direccionId &&
+      dto.latEntrega !== undefined &&
+      dto.lngEntrega !== undefined
+    ) {
+      await this.direccionesService.actualizar(pedido.clienteId, pedido.direccionId, {
+        lat: dto.latEntrega,
+        lng: dto.lngEntrega,
+      });
+    }
+
     return this.obtenerPorId(id);
   }
 

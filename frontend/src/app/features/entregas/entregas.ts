@@ -2,6 +2,9 @@ import { Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LucideMapPin, LucideTruck } from '@lucide/angular';
+import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
@@ -9,6 +12,11 @@ import { PedidosService } from '../../core/services/pedidos.service';
 import type { EstadoEntrega, Pedido, TipoEntrega } from '../../core/models/pedido.model';
 import { estadoEntregaInfo, pedidosPendientesEntrega } from '../../core/services/pedidos-metrics.util';
 import { Mapa, type PuntoMapa } from '../../shared/mapa/mapa';
+import {
+  UbicacionEntregaDialog,
+  type UbicacionEntregaDialogData,
+  type UbicacionEntregaDialogResult,
+} from './ubicacion-entrega-dialog';
 
 const ETIQUETAS_ESTADO_ENTREGA: Record<EstadoEntrega, string> = {
   por_preparar: 'Por preparar',
@@ -34,6 +42,8 @@ const ETIQUETAS_TIPO_ENTREGA: Record<TipoEntrega, string> = {
     MatCardModule,
     MatFormFieldModule,
     MatSelectModule,
+    MatButtonModule,
+    MatTooltipModule,
     Mapa,
   ],
   templateUrl: './entregas.html',
@@ -41,6 +51,7 @@ const ETIQUETAS_TIPO_ENTREGA: Record<TipoEntrega, string> = {
 })
 export class Entregas {
   private readonly pedidosService = inject(PedidosService);
+  private readonly dialog = inject(MatDialog);
 
   @ViewChild(Mapa) private mapa?: Mapa;
 
@@ -48,6 +59,7 @@ export class Entregas {
   readonly cargando = signal(true);
   readonly guardandoId = signal<string | null>(null);
   readonly filaActivaId = signal<string | null>(null);
+  readonly errorUbicacion = signal<string | null>(null);
 
   readonly ETIQUETAS_ESTADO_ENTREGA = ETIQUETAS_ESTADO_ENTREGA;
   readonly ETIQUETAS_TIPO_ENTREGA = ETIQUETAS_TIPO_ENTREGA;
@@ -105,6 +117,45 @@ export class Entregas {
         this.guardandoId.set(null);
       },
       error: () => this.guardandoId.set(null),
+    });
+  }
+
+  /**
+   * Abre el mapa para marcar donde es la entrega. Es lo que rescata a los
+   * pedidos que se registraron con la direccion escrita a mano: sin punto
+   * no aparecen en el mapa de reparto, y no habia forma de ubicarlos sin
+   * ir a editar la direccion del cliente.
+   */
+  ubicar(pedido: Pedido) {
+    this.errorUbicacion.set(null);
+    const ref = this.dialog.open<
+      UbicacionEntregaDialog,
+      UbicacionEntregaDialogData,
+      UbicacionEntregaDialogResult
+    >(UbicacionEntregaDialog, { width: '560px', data: { pedido } });
+
+    ref.afterClosed().subscribe((resultado) => {
+      if (!resultado) return;
+      this.guardandoId.set(pedido.id);
+      this.pedidosService
+        .actualizarEntrega(pedido.id, {
+          latEntrega: resultado.lat,
+          lngEntrega: resultado.lng,
+          guardarEnDireccion: resultado.guardarEnDireccion,
+        })
+        .subscribe({
+          next: (actualizado) => {
+            this.pedidos.update((lista) =>
+              lista.map((p) => (p.id === actualizado.id ? actualizado : p)),
+            );
+            this.guardandoId.set(null);
+            this.filaActivaId.set(actualizado.id);
+          },
+          error: (err) => {
+            this.guardandoId.set(null);
+            this.errorUbicacion.set(err?.error?.message ?? 'No se pudo guardar la ubicacion');
+          },
+        });
     });
   }
 
